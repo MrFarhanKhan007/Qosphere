@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import type {} from '@vercel/speed-insights/react'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const tour = (page: Page) => page.getByRole('dialog', { name: 'QosBot tutorial' })
@@ -7,6 +8,35 @@ const next = (page: Page) => button(page, 'Next').click()
 
 test.afterEach(async ({ page }) => {
   expect((await page.pageErrors()).map((e) => e.message)).toEqual([])
+})
+
+test('Speed Insights loads once on HTTPS and strips query and fragment data', async ({ page }) => {
+  const sdk = page.locator('script[data-sdkn="@vercel/speed-insights/react"]')
+  await page.goto('/')
+  await expect(welcome(page)).toBeVisible()
+  await expect(sdk).toHaveCount(0)
+
+  // Serve the production bundle under an HTTPS origin without sending real metrics.
+  await page.route('https://lab.example/**', async (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (pathname === '/_vercel/speed-insights/script.js') {
+      await route.fulfill({ contentType: 'application/javascript', body: '' })
+    } else {
+      await route.fulfill({ response: await page.request.get(pathname) })
+    }
+  })
+  await page.goto('https://lab.example/?private=123#lab')
+  await expect(sdk).toHaveCount(1)
+  const event = await page.evaluate(() => {
+    const hook = window.siq?.find(([key]) => key === 'beforeSend')?.[1]
+    return hook?.({ type: 'vital', url: location.href })
+  })
+  expect(event).toEqual({ type: 'vital', url: 'https://lab.example/' })
+  await button(page, 'Skip tutorial').click()
+  await button(page, 'Start tutorial').click()
+  await button(page, 'Yes, start tutorial').click()
+  await expect(welcome(page)).toBeVisible()
+  await expect(sdk).toHaveCount(1)
 })
 
 async function checkSpotlight(page: Page) {

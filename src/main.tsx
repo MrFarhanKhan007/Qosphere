@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
 import { createRoot } from 'react-dom/client'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import {
   exportScenario,
   importScenario,
@@ -48,6 +49,9 @@ function App() {
         <Lab practice={false} switchLab={setPractice} />
       </div>
       {practice && <Lab practice switchLab={setPractice} />}
+      {import.meta.env.PROD && location.protocol === 'https:' && (
+        <SpeedInsights beforeSend={(event) => ({ ...event, url: event.url.split(/[?#]/, 1)[0] })} />
+      )}
     </>
   )
 }

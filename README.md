@@ -2,7 +2,7 @@
 
 **Why does a voice call break up during a large download?** Both streams may need the same outgoing link at the same instant. Only one packet can transmit. Quality of service (QoS) is the set of decisions about **who waits, who goes next and what gets dropped**. It cannot make the link faster.
 
-Qosphere is a browser-only virtual network. Nothing sends real packets, makes DNS requests or changes your computer's network settings. You do not need networking hardware, a server account or Python to use the lab.
+Qosphere is a browser-only virtual network. Simulated packets and DNS queries never leave the lab or change your computer's network settings. You do not need networking hardware, a server account or Python to use the lab.
 
 ```text
 DUT1: traffic generator ---- 100 Mbps ----> DUT2: QoS router ---- 10 Mbps ----> DUT3: receiver
@@ -291,4 +291,8 @@ Alternatively, in a fresh terminal **without** that environment variable, run `n
 
 With standalone Tcl installed, `tclsh tests\validation.tcl` runs the same validation without Python. If `python` is not on PATH, activate your Python environment first. A missing `tkinter` means that Python distribution lacks Tcl/Tk; install its Tcl/Tk component or use standalone Tcl. To rerun one browser test after a build, use `npx playwright test -g "playlist"`.
 
-For a production site run `npm run build`, then `npm run preview` to check it locally. On Vercel, import the GitHub repository, name the project `qosphere`, choose Vite, build with `npm run build` and serve `dist`. The planned hostname is `qosphere.vercel.app`, subject to availability. No backend, credentials or environment variables are needed by the hosted app.
+## Deployment and browser performance
+
+Run `npm run build`, then `npm run preview` to check the site locally. The [hosted lab](https://qosphere.vercel.app/) uses Vercel’s Vite preset, build command `npm run build` and output directory `dist`. No backend, credentials or manual environment variables are needed.
+
+Production HTTPS builds use [Vercel Speed Insights](https://vercel.com/docs/speed-insights/privacy-policy) to report browser performance. Qosphere removes query strings and fragments from reported page URLs and does not pass packet data, policies or scenario files to the SDK. Development and local HTTP previews skip collection. Open **Speed Insights** in the Vercel project dashboard to review website performance; the lab’s **Statistics** tab measures simulated traffic instead.
