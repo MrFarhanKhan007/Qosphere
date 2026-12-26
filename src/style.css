@@ -112,7 +112,7 @@ hr {
   height: 1px;
   margin: 18px 0;
 }
-svg:not(.device, .brand svg) {
+svg:not(.device) {
   width: 16px;
   height: 16px;
   flex: none;
@@ -281,7 +281,7 @@ em,
 .brand span {
   color: var(--blue);
 }
-.brand svg {
+.brand img {
   margin-right: 10px;
 }
 .labs {
@@ -1322,7 +1322,7 @@ code {
   .inspector {
     padding: 5px 10px;
   }
-  .brand svg {
+  .brand img {
     width: 25px;
     height: 25px;
     margin-right: 6px;
@@ -1335,8 +1335,10 @@ code {
   .brand {
     font-size: 14px;
   }
-  .brand svg {
-    display: none;
+  .brand img {
+    width: 22px;
+    height: 22px;
+    margin-right: 4px;
   }
   .labs {
     font-size: 11px;

@@ -2,6 +2,15 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import type { Scenario } from './model'
 
+export function Brand() {
+  return (
+    <div className="brand">
+      <img src="/qosphere.svg" width="33" height="33" alt="" />
+      Qo<span>sphere</span>
+    </div>
+  )
+}
+
 export type Editor = { s: Scenario; edit: (apply: (draft: Scenario) => void) => void }
 export function Modal({
   title,

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Qosphere</title>
+  <defs>
+    <radialGradient id="sphere" cx="30%" cy="18%" r="84%">
+      <stop stop-color="#65dcff"/>
+      <stop offset=".32" stop-color="#368bff"/>
+      <stop offset=".63" stop-color="#2465f5"/>
+      <stop offset=".91" stop-color="#163eaf"/>
+      <stop offset="1" stop-color="#326cf4"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="31.5" fill="url(#sphere)"/>
+  <g fill="none" stroke="white" stroke-width="7.5">
+    <circle cx="31" cy="30.5" r="15.5"/>
+    <path d="M36 36.5 48 49" stroke-linecap="round"/>
+  </g>
+</svg>

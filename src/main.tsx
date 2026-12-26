@@ -30,7 +30,7 @@ import {
 } from 'lucide-react'
 import { blank, type Scenario } from './model'
 import { labs, experiment } from './labs'
-import { Modal, Num, Segments, type Editor } from './controls'
+import { Brand, Modal, Num, Segments, type Editor } from './controls'
 import { Traffic } from './Traffic'
 import { Policy } from './Policy'
 import { Topology } from './Topology'
@@ -169,20 +169,7 @@ function Lab({
       onClick={tour.lesson?.task ? tour.onTask : undefined}
     >
       <header className="topbar">
-        <div className="brand">
-          <svg width="33" height="33" viewBox="0 0 36 36" aria-hidden>
-            <rect width="36" height="36" rx="10" fill="#2465f5" />
-            <path
-              d="M8 12l10-5 10 5-10 5zM8 18l10 5 10-5M8 24l10 5 10-5"
-              fill="none"
-              stroke="white"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          </svg>
-          Qo<span>sphere</span>
-        </div>
+        <Brand />
         <select
           className="labs"
           aria-label="Experiment"

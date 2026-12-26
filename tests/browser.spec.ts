@@ -301,10 +301,15 @@ test('stopping between simultaneous generators preserves the exact packet count 
 })
 
 test('theme survives reload and both side panels work on a narrow screen', async ({ page }) => {
+  const icon = page.locator('.brand img')
+  const favicon = await page.locator('link[rel="icon"]').evaluate((link: HTMLLinkElement) => link.href)
+  await expect(icon).toHaveJSProperty('src', favicon)
+  await icon.evaluate((image: HTMLImageElement) => image.decode())
   await button(page, 'Toggle theme').click()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
   await expect(page.locator('.app')).toHaveClass(/dark/)
+  await expect(icon).toBeVisible()
   await button(page, 'Open traffic').click()
   await expect(button(page, 'Add flow')).toBeVisible()
   await button(page, 'Collapse traffic').click()

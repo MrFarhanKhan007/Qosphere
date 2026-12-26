@@ -13,7 +13,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { labs } from './labs'
-import { Modal } from './controls'
+import { Brand, Modal } from './controls'
 
 const pages = [
   { hash: '#theory', title: 'QoS Theory', icon: BookOpen },
@@ -281,7 +281,7 @@ export function ResourcePage({ page, dark }: { page: (typeof pages)[number]; dar
           <ArrowLeft />
           Back to lab
         </a>
-        <b>Qosphere</b>
+        <Brand />
       </header>
       <main>
         <nav aria-label="Learning pages">
