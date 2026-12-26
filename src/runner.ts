@@ -14,7 +14,9 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
     }
     let done = false,
       limited = false
-    while (events.length < 3000) {
+    // Show the first packet without waiting for a full background batch.
+    const batchSize = data === 'more' ? 3000 : 32
+    while (events.length < batchSize) {
       const next = stream.next()
       if (next.done) {
         done = true

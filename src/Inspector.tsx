@@ -379,7 +379,7 @@ export function Inspector({ draft, pb, tab }: { draft: Scenario; pb: Playback; t
   const [view, setView] = useState(0)
   const t = pb.trace,
     s = t?.s ?? draft
-  const id = pb.selected && t?.journey(pb.selected).length ? pb.selected : (t?.state.lastId ?? 0)
+  const id = pb.packetId
   const next = t?.paths[id]?.indices.find((i) => i >= t.cursor)
   function pick(i: number) {
     pb.play(false)

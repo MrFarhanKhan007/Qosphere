@@ -3,7 +3,7 @@ import { validate, type Scenario } from './model.ts'
 import type { Response } from './runner.ts'
 import { Trace } from './trace.ts'
 
-const decisionMs = 2000
+export const decisionMs = 2000
 
 export function usePlayback() {
   const [trace, setTrace] = useState<Trace | null>(null)
@@ -53,7 +53,7 @@ export function usePlayback() {
         next.done = data.done
         next.limited = data.limited
         if (stop !== undefined) next.seek(next.position(stop))
-        if (first && step) {
+        if (first && (step || (speed === 'guided' && stop === undefined))) {
           const start = next.events.findIndex((e) => e.source)
           if (start >= 0) {
             next.seek(start + 1)
@@ -130,7 +130,9 @@ export function usePlayback() {
     if (trace)
       run(trace.s, false, Math.max(1, trace.now + (trace.limited && trace.now === trace.end ? 0 : 1)))
   }
+  const packetId = selected && trace?.journey(selected).length ? selected : (trace?.state.lastId ?? 0)
   return {
+    packetId,
     trace,
     baseline,
     run,

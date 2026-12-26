@@ -10,7 +10,7 @@ import {
   Settings2,
 } from 'lucide-react'
 import { preview, type Scenario } from './model'
-import type { Playback } from './usePlayback'
+import { decisionMs, type Playback } from './usePlayback'
 
 function Device({ i }: { i: number }) {
   const tint = ['#0aafaa', '#3778fb', '#8759e5'][i]
@@ -96,9 +96,7 @@ function Link({ i, s, pb, settings }: { i: number; s: Scenario; pb: Playback; se
   const active = [...(t?.state.active.values() ?? [])]
     .map((j) => t!.events[j])
     .filter(
-      (e) =>
-        e.stage === (i ? 'Transmit' : 'Ingress') &&
-        (pb.speed !== 'guided' || e.id === (pb.selected || t?.state.lastId)),
+      (e) => e.stage === (i ? 'Transmit' : 'Ingress') && (pb.speed !== 'guided' || e.id === pb.packetId),
     )
   const groups =
     active.length > 8
@@ -125,7 +123,7 @@ function Link({ i, s, pb, settings }: { i: number; s: Scenario; pb: Playback; se
         return (
           <button
             key={e.id}
-            className={`flying c${flow} ${e.id === pb.selected ? 'pinned' : ''}`}
+            className={`flying c${flow} ${e.id === pb.selected ? 'pinned' : ''} ${pb.speed === 'guided' ? 'guided-packet' : ''}`}
             style={{ left: `${(100 * (t.now - e.t)) / (e.end! - e.t)}%` }}
             onClick={() => {
               pb.select(e.id)
@@ -157,6 +155,11 @@ export function Topology({
     s = t?.s ?? draft,
     g = t?.state.total
   const load = preview(s)
+  const packet = pb.speed === 'guided' ? t?.journey(pb.packetId).at(-1) : undefined
+  const source = packet && t?.paths[packet.id].source
+  const station =
+    !packet || packet.end ? -1 : packet.stage === 'Generate' ? 0 : packet.stage === 'Receive' ? 2 : 1
+  const starting = pb.playing && !t?.events.length
   const stats = [
     {
       icon: Activity,
@@ -174,7 +177,15 @@ export function Topology({
         <div className="actions">
           <span className={`status ${pb.playing ? 'running' : ''}`}>
             <i />
-            {pb.playing ? 'Running' : t?.complete ? 'Complete' : t ? 'Paused' : 'Ready'}
+            {starting
+              ? 'Preparing packets…'
+              : pb.playing
+                ? 'Running'
+                : t?.complete
+                  ? 'Complete'
+                  : t
+                    ? 'Paused'
+                    : 'Ready'}
           </span>
           <span className="profile">
             {pb.speed === 'guided' ? 'Guided · 2 s per decision' : 'Routed lab'}
@@ -184,10 +195,36 @@ export function Topology({
           <Settings2 />
         </button>
       </div>
+      {packet && source && (
+        <div
+          className={`guide-status c${source.flow}`}
+          key={`${packet.id}-${packet.stage}-${packet.label}-${packet.t}`}
+        >
+          <b>
+            #{packet.id} · {source.packet.name}
+          </b>
+          <span>
+            {packet.stage} · {packet.label}
+          </span>
+          {!t?.complete && (
+            <div
+              style={{
+                animationDuration: `${decisionMs}ms`,
+                animationPlayState: pb.playing ? 'running' : 'paused',
+              }}
+            />
+          )}
+        </div>
+      )}
       <div className="scene">
         <div className="network" style={{ transform: `scale(${zoom})` }}>
           {['Traffic generator', 'QoS router', 'Receiver'].map((name, i) => (
             <div key={i} className="station">
+              {station === i && packet && source && (
+                <span className={`device-packet c${source.flow} ${packet.stage === 'Drop' ? 'lost' : ''}`}>
+                  #{packet.id} · {packet.stage === 'Receive' ? 'Delivered' : packet.stage}
+                </span>
+              )}
               <button
                 className="node"
                 onClick={() => inspect(i === 0 ? 'Events' : i === 1 ? 'Queues' : 'Statistics')}

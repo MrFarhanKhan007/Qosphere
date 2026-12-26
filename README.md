@@ -46,7 +46,7 @@ Reference results for the unchanged built-in example, including the final drain:
 
 ## Follow one packet
 
-**Guided** opens the pipeline and highlights the packet being explained. Even decisions with the same simulated timestamp appear separately. The clock shows simulated milliseconds, not real waiting time. Other packets still compete for service and appear in Events. After delivery or a drop, Guided follows the next newly generated packet, or remaining traffic if generation has ended. Packet numbers can therefore jump. Switch to a numeric speed at any point to finish a long run without resetting it.
+**Guided** opens the pipeline and highlights the packet being explained. Follow its numbered badge from DUT1, across the link, through each decision on DUT2 and on to DUT3 or a drop. The bar above the devices shows the current step's reading time. Several decisions can happen at the same simulated millisecond, so the clock can stand still while the steps advance. Other packets still compete for service and appear in Events. After delivery or a drop, Guided follows the next newly generated packet, or remaining traffic if generation has ended. Packet numbers can therefore jump. Switch to a numeric speed at any point to finish a long run without resetting it.
 
 For a fresh copy of an experiment, pick another experiment from the top menu and switch back. **Reset playback** alone keeps your current configuration, including the alternative policy if you just compared it.
 
