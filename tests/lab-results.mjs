@@ -4,9 +4,9 @@ import { experiment, labs } from '../src/labs.ts'
 import { blank, newFlow, template } from '../src/model.ts'
 import { Trace } from '../src/trace.ts'
 
-function measure(name, scenario, cutoff) {
+function measure(name, scenario, cutoff, packetLimit) {
   const trace = new Trace(scenario)
-  trace.append([...simulate(scenario, cutoff)])
+  trace.append([...simulate(scenario, cutoff, packetLimit)])
   trace.seek(trace.events.length)
   const { total, flows, queues, reasons, active, drain } = trace.state
   const output = {
@@ -81,6 +81,7 @@ playlist.passes = 1
 playlist.mode = 'Simultaneous'
 playlist.flows[2].start = 0.05
 measure('overlap', playlist)
+measure('partial-start', playlist, 1, 1)
 
 const routes = blank()
 routes.custom = [

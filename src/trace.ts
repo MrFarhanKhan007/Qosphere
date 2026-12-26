@@ -1,5 +1,5 @@
-import { type Decision, type Source, second } from './engine.ts'
-import { type Scenario } from './model.ts'
+import type { Decision, Source } from './engine.ts'
+import { second, type Scenario } from './model.ts'
 
 function counters() {
   return {
@@ -39,6 +39,12 @@ function frame(s: Scenario) {
   }
 }
 export type Path = { source: Source; indices: number[]; birth: number; cls?: number; q?: number }
+export type Cutoff = { at: number; count: number }
+export function sameInputs(a: Scenario, b: Scenario) {
+  const inputs = (s: Scenario) =>
+    JSON.stringify([s.mode, s.passes, s.custom, s.flows, s.input, s.output, s.delay])
+  return inputs(a) === inputs(b)
+}
 export class Trace {
   s: Scenario
   events: Decision[] = []
@@ -48,9 +54,9 @@ export class Trace {
   now = 0
   done = false
   limited = false
-  cutoff?: number
+  cutoff?: Cutoff
   checkpoints = new Map<number, ReturnType<typeof frame>>()
-  constructor(s: Scenario, cutoff?: number) {
+  constructor(s: Scenario, cutoff?: Cutoff) {
     this.s = s
     this.state = frame(s)
     this.cutoff = cutoff
@@ -72,6 +78,9 @@ export class Trace {
   }
   get complete() {
     return this.done && this.cursor === this.events.length
+  }
+  get stopPosition(): Cutoff {
+    return { at: Math.min(this.now + 1, this.cutoff?.at ?? Infinity), count: this.state.total.sent }
   }
   nextGuided(id: number) {
     const last = this.journey(id).at(-1)

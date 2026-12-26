@@ -98,6 +98,8 @@ type Panel = { type: 'flow' | 'custom' | 'member' | 'add'; i: number }
 export function Traffic({ s, edit, trace }: Editor & { trace: Trace | null }) {
   const [focus, focusOn] = useState(0)
   const [panel, open] = useState<Panel | null>(null)
+  const [editingPasses, setEditingPasses] = useState(false)
+  const repeating = editingPasses || (s.passes !== 0 && s.passes !== 1)
   const f = Math.min(focus, s.flows.length - 1),
     active = s.flows[f]
   const library = [...presets, ...s.custom]
@@ -230,7 +232,7 @@ export function Traffic({ s, edit, trace }: Editor & { trace: Trace | null }) {
         <label className="inline">
           Playback
           <select
-            value={s.passes === 0 ? 'Loop' : s.passes === 1 ? 'Once' : 'Repeat'}
+            value={repeating ? 'Repeat' : s.passes === 0 ? 'Loop' : 'Once'}
             onChange={(e) =>
               edit((d) => {
                 d.passes = { Loop: 0, Once: 1, Repeat: 2 }[e.target.value]!
@@ -242,17 +244,25 @@ export function Traffic({ s, edit, trace }: Editor & { trace: Trace | null }) {
             <option>Loop</option>
           </select>
         </label>
-        {s.passes > 1 && (
-          <Num
-            label="Total passes"
-            min={1}
-            value={s.passes}
-            set={(v) =>
-              edit((d) => {
-                d.passes = v
-              })
-            }
-          />
+        {repeating && (
+          <label>
+            Total passes
+            <input
+              type="number"
+              min={1}
+              max={1000}
+              step={1}
+              value={Number.isFinite(s.passes) ? s.passes : ''}
+              onFocus={() => setEditingPasses(true)}
+              onBlur={() => setEditingPasses(false)}
+              onChange={(event) => {
+                const count = event.target.valueAsNumber
+                edit((d) => {
+                  d.passes = count === 0 ? NaN : count
+                })
+              }}
+            />
+          </label>
         )}
       </div>
       <div className="note">

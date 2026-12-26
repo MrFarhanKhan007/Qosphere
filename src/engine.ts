@@ -1,9 +1,21 @@
 import ipaddr from 'ipaddr.js'
-import { colors, ds, queue, validate, v6, windows, wireBytes, type Packet, type Scenario } from './model.ts'
+import {
+  colors,
+  ds,
+  packetOffset,
+  queue,
+  second,
+  validate,
+  v6,
+  windows,
+  wireBytes,
+  type Packet,
+  type Scenario,
+} from './model.ts'
 import { Bucket, classify, makeAQM, makeMeter, remark, scheduler } from './qos.ts'
 import { outMac, sinkMac } from './packets.ts'
 
-export const second = 1e9
+export { second }
 export const stages = [
   'Generate',
   'Ingress',
@@ -74,7 +86,7 @@ class Calendar {
 type Waiting = { id: number; p: Packet; cls: number; arrival: number; wait: number }
 const duration = (bytes: number, mbps: number) => Math.ceil((bytes * 8000) / mbps)
 
-export function* simulate(input: Scenario, stopAt = Infinity): Generator<Decision> {
+export function* simulate(input: Scenario, stopAt = Infinity, packetLimit = Infinity): Generator<Decision> {
   const s = validate(input),
     clock = new Calendar()
   const configs = s.qos ? s.queues : [queue(0)]
@@ -267,9 +279,11 @@ export function* simulate(input: Scenario, stopAt = Infinity): Generator<Decisio
       )
       w.packets.forEach((packet, member) => {
         function generate(n: number) {
-          const due = start + Math.round((n * second) / packet.pps)
+          const due = start + packetOffset(n, packet.pps)
           if (due >= end) return
           clock.add(due, 2, () => {
+            // Stop can occur between generators scheduled for the same nanosecond.
+            if (nextId >= packetLimit) return
             const id = ++nextId
             emit(
               id,

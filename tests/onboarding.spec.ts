@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const tour = (page: Page) => page.getByRole('dialog', { name: 'QosBot tutorial' })
+const welcome = (page: Page) => page.getByRole('dialog', { name: 'Welcome to Qosphere' })
 const next = (page: Page) => button(page, 'Next').click()
 
 test.afterEach(async ({ page }) => {
@@ -42,7 +43,11 @@ for (const viewport of [
   }) => {
     await page.setViewportSize(viewport)
     await page.goto('/')
-    await expect(tour(page)).toContainText('Welcome to Qosphere')
+    await expect(welcome(page)).toContainText('Quality of Service (QoS)')
+    await expect(welcome(page)).toContainText('I’m QosBot')
+    await expect(page.locator('.tour-frame')).toHaveCount(0)
+    await button(page, 'Start first lab').click()
+    await expect(tour(page)).toContainText('1 of 23')
     for (let i = 0; i < 3; i++) {
       await checkSpotlight(page)
       await next(page)
@@ -105,7 +110,8 @@ test('skip persists, cancel does nothing and replay preserves draft and trace', 
   await expect(tour(page)).toHaveCount(0)
   await button(page, 'Start tutorial').click()
   await button(page, 'Yes, start tutorial').click()
-  await expect(tour(page)).toContainText('Welcome')
+  await expect(welcome(page)).toBeVisible()
+  await button(page, 'Start first lab').click()
   await next(page)
   await page.keyboard.press('Escape')
   await expect(tour(page)).toHaveCount(0)
@@ -115,9 +121,37 @@ test('skip persists, cancel does nothing and replay preserves draft and trace', 
   await button(page, 'Menu').click()
   await button(page, 'Replay tutorial').click()
   await button(page, 'Yes, start tutorial').click()
+  await expect(welcome(page)).toBeVisible()
   await button(page, 'Skip tutorial').click()
   await expect(button(page, 'Resume')).toBeVisible()
 })
+
+for (const operation of ['read', 'write']) {
+  test(`blocked preference ${operation} does not prevent opening or leaving the tutorial`, async ({
+    page,
+  }) => {
+    await page.addInitScript((op) => {
+      if (op === 'read') {
+        Object.defineProperty(window, 'localStorage', {
+          get() {
+            throw new DOMException('Blocked', 'SecurityError')
+          },
+        })
+      } else {
+        Storage.prototype.setItem = () => {
+          throw new DOMException('Full', 'QuotaExceededError')
+        }
+      }
+    }, operation)
+    await page.goto('/')
+    await expect(welcome(page)).toBeVisible()
+    await button(page, 'Skip tutorial').click()
+    await button(page, 'Toggle theme').click()
+    await expect(page.locator('.app')).toHaveClass(/dark/)
+    await button(page, 'Step').click()
+    await expect(button(page, 'Next for #1')).toBeEnabled()
+  })
+}
 
 test('resource pages navigate, link to the author and return to the current lab', async ({ page }) => {
   await page.goto('/')

@@ -261,6 +261,45 @@ test('pause, change speed and stop a looping run without discarding in-flight tr
   expect(row[4]).toMatch(/%$/)
 })
 
+test('repeat count stays editable while clearing and typing a multi-digit value', async ({ page }) => {
+  await page.getByLabel('Experiment').selectOption({ label: 'New playlist' })
+  const playback = page.getByRole('combobox', { name: 'Playback', exact: true })
+  await playback.selectOption('Repeat')
+  const passes = page.getByLabel('Total passes')
+  await passes.clear()
+  await expect(passes).toBeVisible()
+  await passes.pressSequentially('12')
+  await expect(passes).toHaveValue('12')
+  await run(page)
+  await button(page, 'Statistics').click()
+  await expect(page.getByRole('row').filter({ hasText: 'Total' }).getByRole('cell').nth(1)).toHaveText('3000')
+})
+
+test('an unavailable worker returns to Run and allows retry without a reload', async ({ page }) => {
+  await page.route('**/assets/runner-*.js', (route) => route.abort(), { times: 1 })
+  await button(page, 'Run').click()
+  await expect(page.locator('.banner')).toContainText('Retry')
+  await expect(button(page, 'Run')).toBeEnabled()
+  await run(page)
+  await expect(page.locator('.banner')).toHaveCount(0)
+  await expect(page.locator('.summary')).toContainText('4,313')
+})
+
+test('stopping between simultaneous generators preserves the exact packet count for comparison', async ({
+  page,
+}) => {
+  await page.getByLabel('Playback speed').selectOption('10')
+  await button(page, 'Step').click()
+  await expect(button(page, 'Next for #1')).toBeEnabled()
+  await button(page, 'Stop').click()
+  await expect(button(page, 'Replay')).toBeVisible()
+  await page.getByTitle('Run prepared comparison').click()
+  await expect(page.getByText(/Same traffic schedule.*Both runs drained/)).toBeVisible()
+  for (const row of await page.getByRole('row').filter({ hasText: 'Total' }).all()) {
+    expect((await row.getByRole('cell').allTextContents()).slice(1, 4)).toEqual(['1', '1', '0'])
+  }
+})
+
 test('theme survives reload and both side panels work on a narrow screen', async ({ page }) => {
   await button(page, 'Toggle theme').click()
   await page.setViewportSize({ width: 390, height: 844 })

@@ -100,6 +100,11 @@ test simultaneous-1 {Offsets and independent clocks apply within the same time w
     list $p(starts) $p(sent0) $p(sent1) $p(sent2)
 } -result {1@0,2@0,3@50 15 11 1}
 
+test simultaneous-2 {Stop after the first packet at time zero drains only the visible source prefix} -body {
+    array set p $samples(partial-start)
+    list $p(sent0) $p(sent1) $p(sent2) $p(received) $p(lost)
+} -result {1 0 0 1 0}
+
 test route-1 {Expired TTL and non-unicast addresses are not queue losses} -body {
     array set p $samples(routes)
     list $p(received) $p(expired) $p(unrouted) $p(tail) $p(police)

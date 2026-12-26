@@ -1,6 +1,13 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { get, set } from 'idb-keyval'
+import {
+  exportScenario,
+  importScenario,
+  initialTheme,
+  loadScenario,
+  rememberTheme,
+  saveScenario,
+} from './browserStorage'
 import {
   Activity,
   ArrowLeftRight,
@@ -19,7 +26,7 @@ import {
   X,
   Square,
 } from 'lucide-react'
-import { blank, validate, type Scenario } from './model'
+import { blank, type Scenario } from './model'
 import { labs, experiment } from './labs'
 import { Modal, Num, Segments, type Editor } from './controls'
 import { Traffic } from './Traffic'
@@ -27,7 +34,7 @@ import { Policy } from './Policy'
 import { Topology } from './Topology'
 import { Inspector, tabs, type Tab } from './Inspector'
 import { usePlayback } from './usePlayback'
-import { QosBot, useTour } from './QosBot'
+import { QosBot, TourWelcome, useTour } from './QosBot'
 import { HelpMenu, ResourcePage, useResourcePage } from './Resources'
 import '@fontsource-variable/inter'
 import './style.css'
@@ -46,15 +53,12 @@ function App() {
 }
 
 function Lab({ practice, switchLab }: { practice: boolean; switchLab: (practice: boolean) => void }) {
-  const tour = useTour(practice)
+  const pb = usePlayback()
+  const tour = useTour(practice, pb.canStepPacket)
   const page = useResourcePage()
   const [s, update] = useState(() => experiment(0))
   const [lab, choose] = useState(0)
-  const [dark, theme] = useState(() =>
-    localStorage.getItem('theme')
-      ? localStorage.getItem('theme') === 'dark'
-      : matchMedia('(prefers-color-scheme: dark)').matches,
-  )
+  const [dark, theme] = useState(initialTheme)
   const [left, L] = useState(innerWidth > 970),
     [right, R] = useState(innerWidth > 970),
     [bottom, B] = useState(innerHeight >= 595)
@@ -62,8 +66,7 @@ function Lab({ practice, switchLab }: { practice: boolean; switchLab: (practice:
   const [modal, open] = useState('')
   const [message, notify] = useState('')
   const [sizes, resize] = useState<Record<string, string>>({})
-  const pb = usePlayback(),
-    t = pb.trace
+  const t = pb.trace
   useEffect(() => {
     if (page) pb.play(false)
   }, [page, pb.play])
@@ -126,7 +129,7 @@ function Lab({ practice, switchLab }: { practice: boolean; switchLab: (practice:
   function compare() {
     const next = dirty || lab < 0 ? s : experiment(lab, true)
     update(next)
-    pb.run(next, true)
+    pb.run(next, { compare: true })
     inspect('Compare')
   }
   if (page && !practice) return <ResourcePage page={page} dark={dark} />
@@ -198,13 +201,13 @@ function Lab({ practice, switchLab }: { practice: boolean; switchLab: (practice:
             className="icon"
             title="Step one decision"
             aria-label="Step"
-            disabled={t?.complete}
+            disabled={t?.complete || (t !== null && !t.events.length)}
             onClick={() => {
               if (t) {
                 pb.select(0)
                 pb.seek(t.cursor + 1)
               } else {
-                pb.run(s, false, undefined, true)
+                pb.run(s, { step: true })
                 inspect('Pipeline')
               }
             }}
@@ -272,7 +275,7 @@ function Lab({ practice, switchLab }: { practice: boolean; switchLab: (practice:
               aria-label="Toggle theme"
               onClick={() => {
                 theme(!dark)
-                localStorage.setItem('theme', dark ? 'light' : 'dark')
+                rememberTheme(!dark)
               }}
             >
               {dark ? <Sun /> : <Moon />}
@@ -353,6 +356,7 @@ function Lab({ practice, switchLab }: { practice: boolean; switchLab: (practice:
         </div>
         {(bottom || tour.lesson) && <Inspector draft={s} pb={pb} tab={tab} />}
       </div>
+      {tour.welcome && <TourWelcome start={tour.next} skip={finishTour} />}
       {tour.lesson && <QosBot tour={tour} pb={pb} finish={finishTour} />}
       {modal && (
         <Modal title={modal} close={() => open('')}>
@@ -411,7 +415,7 @@ function Lab({ practice, switchLab }: { practice: boolean; switchLab: (practice:
                 <button
                   onClick={async () => {
                     try {
-                      await set('qosphere-v1', validate(s))
+                      await saveScenario(s)
                       notify('Saved locally.')
                     } catch (e) {
                       report(e)
@@ -423,9 +427,7 @@ function Lab({ practice, switchLab }: { practice: boolean; switchLab: (practice:
                 <button
                   onClick={async () => {
                     try {
-                      const data = (await get('qosphere-v1')) ?? (await get('packetflow-v1'))
-                      if (!data) throw Error('No saved scenario.')
-                      load(validate(data))
+                      load(await loadScenario())
                     } catch (e) {
                       report(e)
                     }
@@ -436,13 +438,7 @@ function Lab({ practice, switchLab }: { practice: boolean; switchLab: (practice:
                 <button
                   onClick={() => {
                     try {
-                      const link = document.createElement('a')
-                      link.href = URL.createObjectURL(
-                        new Blob([JSON.stringify(validate(s), null, 2)], { type: 'application/json' }),
-                      )
-                      link.download = 'Qosphere.json'
-                      link.click()
-                      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+                      exportScenario(s)
                     } catch (e) {
                       report(e)
                     }
@@ -461,8 +457,7 @@ function Lab({ practice, switchLab }: { practice: boolean; switchLab: (practice:
                     const file = e.target.files?.[0]
                     if (!file) return
                     try {
-                      if (file.size > 500000) throw Error('Scenario exceeds 500 KB.')
-                      load(validate(JSON.parse(await file.text())))
+                      load(await importScenario(file))
                     } catch (err) {
                       report(err)
                     }

@@ -1,11 +1,74 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { blank, newFlow, presets, queue, template, validate, windows } from '../src/model.ts'
+import {
+  blank,
+  capacity,
+  conditionValid,
+  newFlow,
+  presets,
+  preview,
+  queue,
+  template,
+  validate,
+  windows,
+} from '../src/model.ts'
 import { encode } from '../src/packets.ts'
 import { simulate, second } from '../src/engine.ts'
 import { classify, makeAQM, makeMeter, scheduler } from '../src/qos.ts'
 import { experiment, labs } from '../src/labs.ts'
 import { Trace } from '../src/trace.ts'
+
+test('preview and generation agree on nanosecond-rounded window boundaries', () => {
+  const s = blank()
+  s.flows[0].members[0].override = template('UDP')
+  for (const [duration, expected] of [
+    [0.0100000001, 1],
+    [0.0100000009, 2],
+    [0.0199999999, 2],
+  ]) {
+    s.flows[0].duration = duration
+    assert.equal(preview(s).count, expected)
+    assert.equal([...simulate(s)].filter((e) => e.source).length, expected)
+  }
+  s.flows[0].duration = 1.00000000001
+  s.flows[0].members[0].override.pps = capacity
+  assert.equal(preview(validate(s)).count, capacity)
+})
+
+test('physical and logical ingress and IP conditions reject impossible identifiers', () => {
+  for (const value of ['9999', '192.0.2/24', '10.0.0.1/33', '2001:db8::/129']) {
+    assert.equal(conditionValid({ field: 'Src IP', value }), false, value)
+  }
+  for (const value of ['2001:db8::/32', '192.0.2.10/24', '::1']) {
+    assert.equal(conditionValid({ field: 'Dst IP', value }), true, value)
+  }
+  assert.equal(conditionValid({ field: 'Ingress', value: 'in0.20' }), false)
+  assert.equal(conditionValid({ field: 'Ingress', value: 'in0' }), true)
+  for (const value of ['in0.0', 'in0.4095', 'in0.07'])
+    assert.equal(conditionValid({ field: 'Logical interface', value }), false)
+  assert.equal(conditionValid({ field: 'Logical interface', value: 'in0.4094' }), true)
+})
+
+test('a loop stopped at capacity drains exactly the generated prefix, even mid-timestamp', () => {
+  const s = blank()
+  s.passes = 0
+  s.flows = [newFlow(0, [0, 0, 0])]
+  const t = new Trace(s)
+  for (const event of simulate(s)) {
+    if (event.id > capacity) break
+    t.append([event])
+  }
+  t.seek(t.events.length)
+  const { at, count } = t.stopPosition
+  assert.equal(count, capacity)
+  let sent = 0,
+    complete = 0
+  for (const event of simulate(s, at, count)) {
+    if (event.source) sent++
+    if (event.stage === 'Receive' || event.stage === 'Drop') complete++
+  }
+  assert.deepEqual([sent, complete], [capacity, capacity])
+})
 
 test('playlist uses half-open windows, reuses mixed templates and skips muted flows on repeat', () => {
   const s = blank()

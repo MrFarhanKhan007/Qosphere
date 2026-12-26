@@ -1,7 +1,8 @@
 import { z } from 'zod'
-import ipaddr from 'ipaddr.js'
 
 export const capacity = 20000
+export const second = 1e9
+export const packetOffset = (ordinal: number, pps: number) => Math.round((ordinal * second) / pps)
 export const kinds = ['Voice', 'Video', 'BGP', 'TCP', 'DNS', 'UDP', 'ICMP'] as const
 export const titles = {
   Voice: 'RTP Voice',
@@ -293,13 +294,20 @@ export function packetFor(s: Scenario, m: Flow['members'][number]) {
 }
 export const wireBytes = (p: Packet) => Math.max(64, p.size + 18 + (p.vlan ? 4 : 0)) + 20
 export function windows(s: Scenario) {
-  let end = 0
+  let endNs = 0
   return s.flows.flatMap((f, i) => {
     if (!f.enabled) return []
-    const start = s.mode === 'Playlist' ? end : f.start
-    end = start + f.duration
-    return [{ i, start, end, packets: f.members.map((m) => packetFor(s, m)) }]
+    const startNs = s.mode === 'Playlist' ? endNs : Math.round(f.start * second)
+    endNs = startNs + Math.round(f.duration * second)
+    return [
+      { i, start: startNs / second, end: endNs / second, packets: f.members.map((m) => packetFor(s, m)) },
+    ]
   })
+}
+// The last candidate can round onto the excluded end of a generation window.
+function packetCount(durationNs: number, pps: number) {
+  const last = Math.floor((durationNs * pps) / second)
+  return last + Number(packetOffset(last, pps) < durationNs)
 }
 export function preview(s: Scenario) {
   const list = windows(s)
@@ -310,7 +318,8 @@ export function preview(s: Scenario) {
     mbps: Math.max(0, ...loads.map((ps) => ps.reduce((n, p) => n + (p.pps * p.size * 8) / 1e6, 0))),
     wire: Math.max(0, ...loads.map((ps) => ps.reduce((n, p) => n + (p.pps * wireBytes(p) * 8) / 1e6, 0))),
     count: list.reduce(
-      (n, w) => n + w.packets.reduce((a, p) => a + Math.ceil(s.flows[w.i].duration * p.pps - 1e-10), 0),
+      (n, w) =>
+        n + w.packets.reduce((a, p) => a + packetCount(Math.round(s.flows[w.i].duration * second), p.pps), 0),
       0,
     ),
     seconds: Math.max(0, ...list.map((w) => w.end)),
@@ -322,12 +331,15 @@ export function inList(v: number, text: string) {
     return v >= l && v <= h
   })
 }
+const ipMatch = z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()])
 export function conditionValid({ field, value }: Condition) {
-  if (field.endsWith('IP')) return value.includes('/') ? ipaddr.isValidCIDR(value) : ipaddr.isValid(value)
+  if (field.endsWith('IP')) return ipMatch.safeParse(value).success
   if (field.endsWith('MAC')) return mac.safeParse(value).success
   if (field === 'Protocol') return /^(TCP|UDP|ICMP|ICMPv6)$/i.test(value)
   if (field === 'Fragmented') return /^(yes|no)$/i.test(value)
-  if (field === 'Ingress' || field === 'Logical interface') return /^in0(\.\d+)?$/.test(value)
+  if (field === 'Ingress') return value === 'in0'
+  if (field === 'Logical interface')
+    return value === 'in0' || (/^in0\.[1-9]\d{0,3}$/.test(value) && Number(value.slice(4)) <= 4094)
   const max =
     field === 'DSCP'
       ? 63

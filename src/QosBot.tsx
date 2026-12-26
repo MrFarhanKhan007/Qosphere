@@ -1,20 +1,23 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { ArrowRight, Bot, Check, MousePointerClick } from 'lucide-react'
 import type { Playback } from './usePlayback'
+import { hasSeenTutorial, rememberTutorial } from './browserStorage'
+import { Modal } from './controls'
 
 type Lesson = {
   target: string
   title: string
   text: string
   task?: string
+  waitForPacket?: boolean
   advancePacket?: boolean
 }
 
 const lessons: Lesson[] = [
   {
     target: '.network',
-    title: 'Welcome to Qosphere!',
-    text: 'I’m QosBot. Let’s give a voice call priority over a download. DUT1 sends the packets, DUT2 decides who goes first, and DUT3 receives them.',
+    title: 'Meet your three devices',
+    text: 'DUT1 sends voice and download packets, DUT2 decides who goes first, and DUT3 receives them. We’ll give the voice call priority at DUT2.',
   },
   {
     target: '.leftpanel .library',
@@ -74,6 +77,7 @@ const lessons: Lesson[] = [
     title: 'Generate your first packet',
     text: 'Step starts the actual simulation and pauses on the first packet. We’ll follow this one instead of watching thousands go by.',
     task: 'Press Step',
+    waitForPacket: true,
   },
   {
     target: '[data-guide="step-packet"]',
@@ -140,28 +144,63 @@ const lessons: Lesson[] = [
   },
 ]
 
-const storageKey = 'qosphere-onboarding-v1'
+export function TourWelcome({ start, skip }: { start: () => void; skip: () => void }) {
+  return (
+    <Modal
+      title="Welcome to Qosphere"
+      close={skip}
+      actions={
+        <>
+          <button onClick={skip}>Skip tutorial</button>
+          <button className="primary" onClick={start}>
+            Start first lab <ArrowRight />
+          </button>
+        </>
+      }
+    >
+      <div className="tour-welcome">
+        <p>
+          Qosphere is an interactive network lab. Watch packets move through a router and see how Quality of
+          Service (QoS) decides which packets go first, wait, or get dropped.
+        </p>
+        <div>
+          <Bot aria-hidden="true" />
+          <p>
+            <b>I’m QosBot. Let me walk you through your first lab.</b> You’ll help a voice call compete with a
+            large download, then follow one voice packet to its destination.
+          </p>
+        </div>
+      </div>
+    </Modal>
+  )
+}
 
-export function useTour(practice: boolean) {
-  const [index, setIndex] = useState(() => (practice || !localStorage.getItem(storageKey) ? 0 : -1))
+export function useTour(practice: boolean, packetReady: boolean) {
+  const [step, setStep] = useState(() => (practice || !hasSeenTutorial() ? 0 : -1))
+  const index = step - 1
   const lesson = lessons[index]
-  const next = () => setIndex(index + 1)
+  const next = () => setStep(step + 1)
+  useLayoutEffect(() => {
+    if (lesson?.waitForPacket && packetReady) setStep(step + 1)
+  }, [lesson, step, packetReady])
   function onTask(event: MouseEvent) {
     if (
       lesson?.task &&
+      !lesson.waitForPacket &&
       event.target instanceof Element &&
       event.target.closest('button')?.closest(lesson.target)
     )
       next()
   }
   return {
+    welcome: step === 0,
     index,
     lesson,
     next,
     onTask,
     end: () => {
-      localStorage.setItem(storageKey, 'done')
-      setIndex(-1)
+      if (!practice) rememberTutorial()
+      setStep(-1)
     },
   }
 }

@@ -1,7 +1,8 @@
 import { simulate, type Decision } from './engine.ts'
 import { capacity, type Scenario } from './model.ts'
+import type { Cutoff } from './trace.ts'
 
-export type Request = { scenario: Scenario; stop?: number } | 'more'
+export type Request = { scenario: Scenario; stop?: Cutoff } | 'more'
 export type Response = { events: Decision[]; done: boolean; limited: boolean; error?: string }
 let stream: Generator<Decision>,
   count = 0
@@ -10,7 +11,7 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
   try {
     if (data !== 'more') {
       count = 0
-      stream = simulate(data.scenario, data.stop)
+      stream = simulate(data.scenario, data.stop?.at, data.stop?.count)
     }
     let done = false,
       limited = false

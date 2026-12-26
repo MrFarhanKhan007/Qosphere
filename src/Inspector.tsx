@@ -15,7 +15,7 @@ import {
 import { ds, protocol, queue, type Scenario } from './model'
 import { encode } from './packets'
 import { type Stage } from './engine'
-import { type Trace, type Counters } from './trace'
+import { sameInputs, type Trace, type Counters } from './trace'
 import { Modal } from './controls'
 import type { Playback } from './usePlayback'
 
@@ -387,8 +387,8 @@ export function Inspector({ draft, pb, tab }: { draft: Scenario; pb: Playback; t
     setView(i)
   }
   const b = pb.baseline
-  const inputs = (s: Scenario) =>
-    JSON.stringify([s.mode, s.passes, s.custom, s.flows, s.input, s.output, s.delay])
+  const comparable =
+    b && t && sameInputs(b.s, t.s) && b.cutoff?.at === t.cutoff?.at && b.cutoff?.count === t.cutoff?.count
   return (
     <>
       <div className="inspector">
@@ -407,12 +407,10 @@ export function Inspector({ draft, pb, tab }: { draft: Scenario; pb: Playback; t
           ) : (
             <>
               <p>
-                {inputs(b.s) === inputs(t.s)
-                  ? 'Same traffic schedule'
-                  : 'Changed inputs — not a policy-only comparison'}{' '}
-                · {t.complete ? 'Both runs drained' : 'Run B in progress'}
+                {comparable ? 'Same traffic schedule' : 'Changed inputs — not a policy-only comparison'} ·{' '}
+                {t.complete ? 'Both runs drained' : 'Run B in progress'}
               </p>
-              {id > 0 && inputs(b.s) === inputs(t.s) && (
+              {id > 0 && comparable && (
                 <p>
                   Packet #{id}:{' '}
                   {[b, t]

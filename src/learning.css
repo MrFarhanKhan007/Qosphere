@@ -1,3 +1,25 @@
+.tour-welcome p {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.tour-welcome div {
+  display: flex;
+  gap: 14px;
+  background: var(--tint);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 16px;
+}
+.tour-welcome b {
+  display: block;
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+.tour-welcome div svg {
+  width: 30px;
+  height: 30px;
+  color: var(--blue);
+}
 .tour-overlay {
   position: fixed;
   inset: 0;

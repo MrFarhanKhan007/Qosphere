@@ -25,9 +25,11 @@ Do not double-click `index.html`: the app needs a web server to load its simulat
 
 ## Learn with QosBot
 
-On your first visit, QosBot highlights one part of the lab at a time. Click **Next** to read on. When a step asks you to do something, use the highlighted control itself. You’ll enable QoS, explore queueing and scheduling, then follow a real simulated voice packet through Q0 to DUT3. QoS off still sends traffic; turning it on activates the policy.
+The **Welcome to Qosphere** screen introduces the lab and QosBot before the first step. Choose **Start first lab** to begin or **Skip tutorial** to explore on your own.
 
-Choose **Skip tutorial** or press **Escape** at any point. The browser remembers skipping or finishing the tutorial. To repeat it, click **?** in the top bar or choose **Replay tutorial** in the menu. Confirm to start a separate practice session. Leaving practice returns you to your original draft and playback position. Choosing **No, stay here** does not start practice.
+QosBot highlights one part of the lab at a time. Click **Next** to read on. When a step asks you to do something, use the highlighted control itself. You’ll enable QoS, explore queueing and scheduling, then follow a real simulated voice packet through Q0 to DUT3. QoS off still sends traffic; turning it on activates the policy.
+
+Choose **Skip tutorial** or press **Escape** at any point. The browser remembers skipping or finishing the tutorial when local storage is available. If it’s blocked, the lab still works but the welcome screen and theme may reset on reload. To repeat the tutorial, click **?** in the top bar or choose **Replay tutorial** in the menu. Confirm to start a separate practice session. Leaving practice returns you to your original draft and playback position. Choosing **No, stay here** does not start practice.
 
 The **☰** button to the right of the theme switch opens **QoS Theory**, **Experiment Guide**, **QoS Glossary**, **Help & Shortcuts**, and **About the Author**. Use **Back to lab** to return. Opening a page pauses a running simulation.
 
@@ -69,7 +71,7 @@ For a fresh copy of an experiment, pick another experiment from the top menu and
 | Step during playback / Prev | Advance or reverse one global event. Several decisions can share a timestamp. |
 | Next for #… / Unpin | Follow one packet or return to the latest event. A dropped packet ends at the drop point. |
 | Timeline / Replay | Scrub recorded decisions or replay a finished run. Replay is not a new experiment. |
-| Stop | End generation at the current virtual time, then let queued and in-flight packets finish. This is **draining**. |
+| Stop | Keep exactly the packets generated up to the cursor, even if several share a timestamp. Let the remaining queued and in-flight packets finish. This is **draining**. |
 | Reset playback | Clear the recorded run and comparison, keeping the draft. |
 | Panel buttons, divider handles | Collapse either side or the bottom drawer. Drag dividers on a desktop. Narrow screens use side panels that open over the canvas. |
 | Link labels / gear, zoom, sun or moon | Change link speeds, propagation and random seed; change the view scale or switch theme. Theme is remembered locally. |
@@ -253,6 +255,7 @@ Open the **folder icon → Scenario files**. **Save locally** writes one scenari
 | PCP never matches | Edit the packet in its flow, set VLAN to 1–4094, then choose PCP 0–7. |
 | A new class never matches | Move it before a broader rule. Check All vs Any, DSCP numbers and IP family. |
 | A control appears unchanged | Check the draft banner. Replay repeats the old trace. Compare or restart to apply edits. |
+| Simulation worker failed to load | Check your connection and retry Run or Step. If the site was just updated, export your scenario and reload the page. |
 | Compare is unavailable | Finish or drain the run. For a custom scenario, make a draft change after A. The lower tab only displays results. |
 | Run rejects a flow or threshold | Populate or disable empty flows, leave one enabled, fix invalid rates, ensure PIR ≥ CIR, check burst sizes and queue thresholds. |
 | Trace limit reached | Limit is **20,000 generated packets**, not events. Reduce pps, duration or passes. In Loop, Stop to drain or reset. |
