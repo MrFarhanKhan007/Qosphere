@@ -6,7 +6,9 @@ export function Brand() {
   return (
     <div className="brand">
       <img src="/qosphere.svg" width="33" height="33" alt="" />
-      Qo<span>sphere</span>
+      <span className="wordmark">
+        Qo<span>sphere</span>
+      </span>
     </div>
   )
 }

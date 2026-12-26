@@ -278,7 +278,10 @@ em,
   letter-spacing: -0.06em;
   font-weight: 770;
 }
-.brand span {
+.wordmark {
+  transform: translateY(-1px);
+}
+.wordmark span {
   color: var(--blue);
 }
 .brand img {
