@@ -11,7 +11,7 @@ DUT1: traffic generator ---- 100 Mbps ----> DUT2: QoS router ---- 10 Mbps ----> 
 
 *DUT* means device under test. The speeds above are the opening example, not fixed limits.
 
-**Start here:** [Open the app](#open-the-app) · [First experiment](#first-experiment-voice-vs-bulk-tcp) · [Follow one packet](#follow-one-packet) · [Build traffic](#build-traffic) · [Configure DUT2](#configure-dut2) · [Read results](#read-results) · [Ten labs](#ten-ready-to-run-labs) · [Troubleshooting](#troubleshooting) · [Tests](#run-the-tests)
+**Start here:** [Open the app](#open-the-app) · [QosBot tutorial](#learn-with-qosbot) · [First experiment](#first-experiment-voice-vs-bulk-tcp) · [Follow one packet](#follow-one-packet) · [Build traffic](#build-traffic) · [Configure DUT2](#configure-dut2) · [Read results](#read-results) · [Ten labs](#ten-ready-to-run-labs) · [Troubleshooting](#troubleshooting) · [Tests](#run-the-tests)
 
 ## Open the app
 
@@ -23,9 +23,17 @@ If someone has given you a running Qosphere URL, open it and skip installation. 
 
 Do not double-click `index.html`: the app needs a web server to load its simulation worker. If PowerShell blocks `npm.ps1`, use `npm.cmd` instead of `npm`.
 
+## Learn with QosBot
+
+On your first visit, QosBot highlights one part of the lab at a time. Click **Next** to read on. When a step asks you to do something, use the highlighted control itself. You’ll enable QoS, explore queueing and scheduling, then follow a real simulated voice packet through Q0 to DUT3. QoS off still sends traffic; turning it on activates the policy.
+
+Choose **Skip tutorial** or press **Escape** at any point. The browser remembers skipping or finishing the tutorial. To repeat it, click **?** in the top bar or choose **Replay tutorial** in the menu. Confirm to start a separate practice session. Leaving practice returns you to your original draft and playback position. Choosing **No, stay here** does not start practice.
+
+The **☰** button to the right of the theme switch opens **QoS Theory**, **Experiment Guide**, **QoS Glossary**, **Help & Shortcuts**, and **About the Author**. Use **Back to lab** to return. Opening a page pauses a running simulation.
+
 ## First experiment: Voice vs Bulk TCP
 
-Start with the unedited opening screen. **Before pressing Run**, predict whether every voice packet will make it through.
+Start with the unedited opening screen. If you just finished the first-visit tutorial, select a different experiment and then **Voice vs Bulk TCP** to restore its baseline. **Before pressing Run**, predict whether every voice packet will make it through.
 
 1. The left panel shows two **Simultaneous** flows. Voice sends 50 packets/s of 200 bytes. Bulk TCP sends 1,000 packets/s of 1,500 bytes. Together they offer **12.08 Mbps** of IP traffic to a **10 Mbps** output. The input is fast enough; the output is the bottleneck.
 2. Leave **Enable QoS** off. Press **Run**. The default **Guided** mode follows one packet, showing each decision for about two seconds. After its first journey, change **Guided** to **1×** to finish at normal speed. Open **Queues** below the topology. A single first-in, first-out (FIFO) queue can hold 64 waiting packets. Once full, it drops new arrivals regardless of importance. This is **tail drop**.
@@ -276,7 +284,7 @@ Alternatively, in a fresh terminal **without** that environment variable, run `n
 | `npm test` | [Native tests](tests/lab.test.ts): simulation decisions, packet fields, conservation, deterministic replay and checkpoints |
 | `npm run test:python` | [Python unit checks](tests/test_units.py): independent packet decoding and arithmetic, classifiers, input rejection and boundary cases. They call the actual TypeScript modules through Node. |
 | `npm run test:tcl` | [Tcl validation](tests/validation.tcl): all ten A/B pairs, flow modes, terminal accounting, rates, markings and loss causes. Python starts a headless Tcl interpreter; Tcl makes the assertions on [Node measurements](tests/lab-results.mjs). |
-| `npm run test:browser` | Production build and [browser tests](tests/browser.spec.ts) exercising the worker, editing, stepping, comparison, persistence, mobile layout and theme |
+| `npm run test:browser` | Production build, [lab tests](tests/browser.spec.ts) and [onboarding tests](tests/onboarding.spec.ts) covering the worker, controls, replay, persistence, mobile layout, QosBot and learning pages |
 
 With standalone Tcl installed, `tclsh tests\validation.tcl` runs the same validation without Python. If `python` is not on PATH, activate your Python environment first. A missing `tkinter` means that Python distribution lacks Tcl/Tk; install its Tcl/Tk component or use standalone Tcl. To rerun one browser test after a build, use `npx playwright test -g "playlist"`.
 

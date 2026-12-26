@@ -327,6 +327,7 @@ export function Policy({ s, edit }: Editor) {
           {s.classes.map((c, i) => (
             <button
               className="row card"
+              data-guide={`class-${i}`}
               key={i}
               onClick={() => {
                 index(i)
@@ -374,6 +375,7 @@ export function Policy({ s, edit }: Editor) {
             <button
               key={i}
               className="row card"
+              data-guide={`queue-${i}`}
               onClick={() => {
                 index(i)
                 open('Edit queue')
@@ -457,7 +459,7 @@ export function Policy({ s, edit }: Editor) {
         const b = s[key],
           label = i ? 'Egress shaper' : 'Ingress policer'
         return (
-          <div className="row conditioner" key={key}>
+          <div className="row conditioner" data-guide={key} key={key}>
             <button className="plain grow" onClick={() => open(label)}>
               {i ? <Gauge /> : <CircuitBoard />}
               <span>

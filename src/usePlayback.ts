@@ -131,8 +131,17 @@ export function usePlayback() {
       run(trace.s, false, Math.max(1, trace.now + (trace.limited && trace.now === trace.end ? 0 : 1)))
   }
   const packetId = selected && trace?.journey(selected).length ? selected : (trace?.state.lastId ?? 0)
+  const next = trace?.paths[packetId]?.indices.find((i) => i >= trace.cursor)
+  function stepPacket() {
+    if (next !== undefined) {
+      select(packetId)
+      seek(next + 1)
+    }
+  }
   return {
     packetId,
+    canStepPacket: next !== undefined,
+    stepPacket,
     trace,
     baseline,
     run,

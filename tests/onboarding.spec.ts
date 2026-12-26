@@ -1,0 +1,151 @@
+import { test, expect, type Page } from '@playwright/test'
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const tour = (page: Page) => page.getByRole('dialog', { name: 'QosBot tutorial' })
+const next = (page: Page) => button(page, 'Next').click()
+
+test.afterEach(async ({ page }) => {
+  expect((await page.pageErrors()).map((e) => e.message)).toEqual([])
+})
+
+async function checkSpotlight(page: Page) {
+  const frame = page.locator('.tour-frame')
+  await expect(frame).toHaveCount(1)
+  const box = await frame.boundingBox()
+  const card = await tour(page).boundingBox()
+  const size = page.viewportSize()!
+  expect(box).toBeTruthy()
+  expect(card).toBeTruthy()
+  for (const r of [box!, card!]) {
+    expect(r.width).toBeGreaterThan(10)
+    expect(r.height).toBeGreaterThan(10)
+    expect(r.x).toBeGreaterThanOrEqual(0)
+    expect(r.y).toBeGreaterThanOrEqual(0)
+    expect(r.x + r.width).toBeLessThanOrEqual(size.width + 1)
+    expect(r.y + r.height).toBeLessThanOrEqual(size.height + 1)
+  }
+  expect(
+    box!.x + box!.width <= card!.x ||
+      card!.x + card!.width <= box!.x ||
+      box!.y + box!.height <= card!.y ||
+      card!.y + card!.height <= box!.y,
+  ).toBe(true)
+}
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+  { width: 701, height: 386 },
+]) {
+  test(`first visit: spotlight follows real voice packet through priority queue at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    await page.goto('/')
+    await expect(tour(page)).toContainText('Welcome to Qosphere')
+    for (let i = 0; i < 3; i++) {
+      await checkSpotlight(page)
+      await next(page)
+    }
+    await expect(button(page, 'Next')).toHaveCount(0)
+    await checkSpotlight(page)
+    const qos = page.getByRole('switch', { name: 'Enable QoS' })
+    await expect(qos).not.toBeChecked()
+    await qos.click()
+    await expect(page.locator('.master button')).toHaveAttribute('aria-checked', 'true')
+    await expect(tour(page)).toContainText('DSCP')
+    await next(page)
+    for (const name of ['Queueing', 'Scheduling']) {
+      await checkSpotlight(page)
+      await button(page, name).click()
+      await checkSpotlight(page)
+      await next(page)
+    }
+    for (const text of ['Policing', 'Shaping']) {
+      await expect(tour(page)).toContainText(text)
+      await checkSpotlight(page)
+      await next(page)
+    }
+    await checkSpotlight(page)
+    await button(page, 'Step').click()
+    await expect(button(page, 'Next for #1')).toBeEnabled()
+    await checkSpotlight(page)
+    await button(page, 'Next for #1').click()
+    for (const stage of ['Ingress', 'Classify', 'Mark', 'Forward', 'Queue', 'Schedule', 'Egress']) {
+      await expect(page.locator('.pipeline .current')).toContainText(stage)
+      if (stage === 'Queue') await expect(page.locator('.pipeline .current')).toContainText('Q0')
+      await checkSpotlight(page)
+      await next(page)
+    }
+    await expect(page.locator('.guide-status')).toContainText('Delivered')
+    for (const text of ['Packet delivered!', 'Look inside DUT2']) {
+      await expect(tour(page)).toContainText(text)
+      await checkSpotlight(page)
+      await next(page)
+    }
+    await checkSpotlight(page)
+    await button(page, 'Finish').click()
+    await expect(tour(page)).toHaveCount(0)
+    await expect(button(page, 'Resume')).toBeVisible()
+    await page.reload()
+    await expect(button(page, 'Run')).toBeVisible()
+    await expect(tour(page)).toHaveCount(0)
+  })
+}
+
+test('skip persists, cancel does nothing and replay preserves draft and trace', async ({ page }) => {
+  await page.goto('/')
+  await button(page, 'Skip tutorial').click()
+  await page.reload()
+  await button(page, 'Step').click()
+  await button(page, 'Next for #1').click()
+  await page.getByRole('switch', { name: 'Ingress policer' }).click()
+  await button(page, 'Start tutorial').click()
+  await button(page, 'No, stay here').click()
+  await expect(tour(page)).toHaveCount(0)
+  await button(page, 'Start tutorial').click()
+  await button(page, 'Yes, start tutorial').click()
+  await expect(tour(page)).toContainText('Welcome')
+  await next(page)
+  await page.keyboard.press('Escape')
+  await expect(tour(page)).toHaveCount(0)
+  await expect(page.getByRole('switch', { name: 'Ingress policer' })).toBeChecked()
+  await expect(page.locator('.explanation')).toContainText('Ingress:')
+  await expect(button(page, 'Restart with draft')).toBeVisible()
+  await button(page, 'Menu').click()
+  await button(page, 'Replay tutorial').click()
+  await button(page, 'Yes, start tutorial').click()
+  await button(page, 'Skip tutorial').click()
+  await expect(button(page, 'Resume')).toBeVisible()
+})
+
+test('resource pages navigate, link to the author and return to the current lab', async ({ page }) => {
+  await page.goto('/')
+  await button(page, 'Skip tutorial').click()
+  await page.getByRole('switch', { name: 'Egress shaper' }).click()
+  await button(page, 'Menu').click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('navigation')).toHaveCount(0)
+  await button(page, 'Menu').click()
+  for (const name of [
+    'QoS Theory',
+    'Experiment Guide',
+    'QoS Glossary',
+    'Help & Shortcuts',
+    'About the Author',
+  ]) {
+    await page.getByRole('link', { name, exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+  }
+  await expect(page.getByRole('heading', { name: 'Farhan Khan' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
+    'href',
+    'https://www.linkedin.com/in/mrfarhankhan007/',
+  )
+  await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/MrFarhanKhan007',
+  )
+  await page.getByRole('link', { name: 'Back to lab' }).click()
+  await expect(page.getByRole('switch', { name: 'Egress shaper' })).toBeChecked()
+})

@@ -10,6 +10,7 @@ const run = async (page: Page) => {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
+  await button(page, 'Skip tutorial').click()
   await expect(button(page, 'Run')).toBeVisible()
 })
 

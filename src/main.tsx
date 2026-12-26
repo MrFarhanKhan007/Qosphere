@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { get, set } from 'idb-keyval'
 import {
@@ -27,10 +27,27 @@ import { Policy } from './Policy'
 import { Topology } from './Topology'
 import { Inspector, tabs, type Tab } from './Inspector'
 import { usePlayback } from './usePlayback'
+import { QosBot, useTour } from './QosBot'
+import { HelpMenu, ResourcePage, useResourcePage } from './Resources'
 import '@fontsource-variable/inter'
 import './style.css'
+import './learning.css'
 
 function App() {
+  const [practice, setPractice] = useState(false)
+  return (
+    <>
+      <div hidden={practice}>
+        <Lab practice={false} switchLab={setPractice} />
+      </div>
+      {practice && <Lab practice switchLab={setPractice} />}
+    </>
+  )
+}
+
+function Lab({ practice, switchLab }: { practice: boolean; switchLab: (practice: boolean) => void }) {
+  const tour = useTour(practice)
+  const page = useResourcePage()
   const [s, update] = useState(() => experiment(0))
   const [lab, choose] = useState(0)
   const [dark, theme] = useState(() =>
@@ -47,6 +64,13 @@ function App() {
   const [sizes, resize] = useState<Record<string, string>>({})
   const pb = usePlayback(),
     t = pb.trace
+  useEffect(() => {
+    if (page) pb.play(false)
+  }, [page, pb.play])
+  function finishTour() {
+    tour.end()
+    if (practice) switchLab(false)
+  }
   const dirty = !!t && JSON.stringify(t.s) !== JSON.stringify(s)
   const prepared = lab >= 0 && JSON.stringify(s) === JSON.stringify(experiment(lab))
   const editor: Editor = {
@@ -105,8 +129,20 @@ function App() {
     pb.run(next, true)
     inspect('Compare')
   }
+  if (page && !practice) return <ResourcePage page={page} dark={dark} />
+  const target = tour.lesson?.target
+  const tourPanel = target?.startsWith('.leftpanel')
+    ? 'traffic'
+    : target?.startsWith('.rightpanel')
+      ? 'policy'
+      : 'canvas'
   return (
-    <div className={`app ${dark ? 'dark' : ''}`} style={sizes as CSSProperties}>
+    <div
+      className={`app ${dark ? 'dark' : ''}`}
+      style={sizes as CSSProperties}
+      data-tour={tour.lesson ? tourPanel : undefined}
+      onClick={tour.lesson?.task ? tour.onTask : undefined}
+    >
       <header className="topbar">
         <div className="brand">
           <svg width="33" height="33" viewBox="0 0 36 36" aria-hidden>
@@ -225,16 +261,23 @@ function App() {
           >
             <FolderOpen />
           </button>
-          <button
-            className="icon"
-            aria-label="Toggle theme"
-            onClick={() => {
-              theme(!dark)
-              localStorage.setItem('theme', dark ? 'light' : 'dark')
+          <HelpMenu
+            replay={() => {
+              pb.play(false)
+              switchLab(true)
             }}
           >
-            {dark ? <Sun /> : <Moon />}
-          </button>
+            <button
+              className="icon"
+              aria-label="Toggle theme"
+              onClick={() => {
+                theme(!dark)
+                localStorage.setItem('theme', dark ? 'light' : 'dark')
+              }}
+            >
+              {dark ? <Sun /> : <Moon />}
+            </button>
+          </HelpMenu>
         </div>
       </header>
       {(pb.error || dirty || (t?.limited && t.cursor === t.events.length)) && (
@@ -253,7 +296,7 @@ function App() {
         </div>
       )}
       <div className="workspace">
-        {left ? (
+        {left || tour.lesson ? (
           <aside className="leftpanel">
             <div className="paneltitle">
               <Activity />
@@ -274,7 +317,7 @@ function App() {
           </button>
         )}
         <Topology draft={s} pb={pb} settings={() => open('Link settings')} inspect={inspect} />
-        {right ? (
+        {right || tour.lesson ? (
           <aside className="rightpanel">
             <div className="paneltitle">
               <Settings2 />
@@ -296,8 +339,8 @@ function App() {
           </button>
         )}
       </div>
-      <div className={`drawer ${bottom ? 'expanded' : ''}`}>
-        {bottom && grip('bottom')}
+      <div className={`drawer ${bottom || tour.lesson ? 'expanded' : ''}`}>
+        {(bottom || tour.lesson) && grip('bottom')}
         <div className="drawerbar">
           <button className="plain" onClick={() => B(!bottom)}>
             <span className="glow" />
@@ -308,8 +351,9 @@ function App() {
             {bottom ? <ChevronDown /> : <ChevronUp />}
           </button>
         </div>
-        {bottom && <Inspector draft={s} pb={pb} tab={tab} />}
+        {(bottom || tour.lesson) && <Inspector draft={s} pb={pb} tab={tab} />}
       </div>
+      {tour.lesson && <QosBot tour={tour} pb={pb} finish={finishTour} />}
       {modal && (
         <Modal title={modal} close={() => open('')}>
           {modal === 'Link settings' ? (

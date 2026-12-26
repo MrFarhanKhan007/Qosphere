@@ -3,7 +3,17 @@ import { X } from 'lucide-react'
 import type { Scenario } from './model'
 
 export type Editor = { s: Scenario; edit: (apply: (draft: Scenario) => void) => void }
-export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+export function Modal({
+  title,
+  close,
+  children,
+  actions,
+}: {
+  title: string
+  close: () => void
+  children: ReactNode
+  actions?: ReactNode
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     ref.current?.showModal()
@@ -18,9 +28,11 @@ export function Modal({ title, close, children }: { title: string; close: () => 
       </header>
       <section>{children}</section>
       <footer>
-        <button className="primary" onClick={close}>
-          Done
-        </button>
+        {actions ?? (
+          <button className="primary" onClick={close}>
+            Done
+          </button>
+        )}
       </footer>
     </dialog>
   )
@@ -103,7 +115,7 @@ export function Segments<T extends string>({
   return (
     <div className="segments">
       {options.map((o) => (
-        <button key={o} aria-pressed={value === o} onClick={() => set(o)}>
+        <button key={o} data-option={o} aria-pressed={value === o} onClick={() => set(o)}>
           {o}
         </button>
       ))}

@@ -120,6 +120,7 @@ function Pipeline({ s, pb, id, details }: { s: Scenario; pb: Playback; id: numbe
           return (
             <div key={label}>
               <button
+                data-stage={label}
                 className={`${active === i ? 'current' : ''} ${focus === i ? 'focused' : ''} ${e?.stage === 'Drop' ? 'drop' : ''}`}
                 onClick={() => {
                   pb.play(false)
@@ -380,7 +381,6 @@ export function Inspector({ draft, pb, tab }: { draft: Scenario; pb: Playback; t
   const t = pb.trace,
     s = t?.s ?? draft
   const id = pb.packetId
-  const next = t?.paths[id]?.indices.find((i) => i >= t.cursor)
   function pick(i: number) {
     pb.play(false)
     pb.select(i)
@@ -445,13 +445,9 @@ export function Inspector({ draft, pb, tab }: { draft: Scenario; pb: Playback; t
         <span>{(t?.cursor ?? 0).toLocaleString()} events</span>
         <button
           className="plain"
-          disabled={next === undefined}
-          onClick={() => {
-            if (next !== undefined) {
-              pb.select(id)
-              pb.seek(next + 1)
-            }
-          }}
+          data-guide="step-packet"
+          disabled={!pb.canStepPacket}
+          onClick={pb.stepPacket}
         >
           Next for #{id || '—'}
         </button>

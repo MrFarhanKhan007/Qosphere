@@ -10,7 +10,7 @@
     "test": "node --test tests/*.test.ts",
     "test:python": "python -m unittest discover -v -s tests",
     "test:tcl": "python -c \"import tkinter; tkinter.Tcl().call('source', 'tests/validation.tcl')\"",
-    "test:types": "tsc --ignoreConfig --noEmit --strict --skipLibCheck --module nodenext --target es2022 --types node --allowImportingTsExtensions playwright.config.ts tests/browser.spec.ts tests/lab.test.ts",
+    "test:types": "tsc --ignoreConfig --noEmit --strict --skipLibCheck --module nodenext --target es2022 --types node --allowImportingTsExtensions playwright.config.ts tests/browser.spec.ts tests/onboarding.spec.ts tests/lab.test.ts",
     "test:browser": "npm run build && playwright test",
     "test:all": "npm run test:types && npm test && npm run test:python && npm run test:tcl && npm run test:browser"
   },

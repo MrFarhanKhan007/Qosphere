@@ -1,0 +1,266 @@
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
+}
+.tour-frame {
+  position: absolute;
+  border: 2px solid #73d9ff;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 3px #2169fa,
+    0 0 0 150vmax rgb(5 13 32 / 66%);
+}
+.tour-card {
+  position: absolute;
+  width: min(328px, calc(100vw - 28px));
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: 0 14px 55px #0616344d;
+  pointer-events: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+.tour-card > * {
+  flex: none;
+}
+.tour-card #lesson {
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+.app[data-tour] {
+  overflow: hidden;
+}
+.tour-card .row b,
+.tour-card strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tour-card .row b {
+  color: var(--blue);
+  font-size: 14px;
+}
+.tour-card .row b svg {
+  width: 23px;
+  height: 23px;
+}
+.tour-card .row small {
+  margin: 0 auto 0 0;
+}
+.tour-card .plain {
+  color: var(--sub);
+}
+.tour-card h2,
+.resource-page h2 {
+  white-space: normal;
+  font-size: 17px;
+}
+.tour-card p,
+.resource-page p {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.tour-card .track {
+  height: 3px;
+  margin: 12px 0 15px;
+}
+.tour-card strong {
+  background: var(--tint);
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin-top: 12px;
+}
+.tour-card .primary {
+  width: 100%;
+  margin-top: 14px;
+}
+.tour-card .primary svg {
+  fill: none;
+}
+.site-menu {
+  position: relative;
+  display: flex;
+}
+.topbar:has(.site-menu nav) {
+  z-index: 10;
+}
+.site-menu nav {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: 226px;
+  max-height: calc(100dvh - 70px);
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 35px #0b1c3826;
+  padding: 6px;
+  border-radius: 12px;
+}
+.site-menu a,
+.site-menu nav button,
+.resource-page a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  color: var(--fg);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 550;
+}
+.site-menu nav button {
+  border: none;
+  width: 100%;
+  justify-content: flex-start;
+  color: var(--blue);
+}
+.site-menu a:hover,
+.resource-page a:hover,
+.resource-page [aria-current] {
+  color: var(--blue);
+  background: var(--tint);
+}
+.site-menu a svg,
+.resource-page nav svg {
+  color: var(--sub);
+}
+dialog footer {
+  gap: 10px;
+}
+.resource-page .topbar {
+  justify-content: space-between;
+}
+.resource-page main {
+  display: grid;
+  grid-template-columns: 215px minmax(0, 1fr);
+  gap: 34px;
+  width: min(980px, 94vw);
+  margin: 36px auto;
+}
+.resource-page article {
+  padding: clamp(18px, 4vw, 38px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.resource-page h1 {
+  font-size: 28px;
+  margin: 0 0 18px;
+  letter-spacing: -0.04em;
+}
+.resource-page section {
+  padding-top: 20px;
+}
+.resource-page section + section {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+}
+.resource-page p {
+  font-size: 14px;
+  line-height: 1.75;
+}
+.resource-page article > p {
+  margin-bottom: 18px;
+}
+.profile-heading,
+.social-links {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+.profile-heading {
+  background: var(--tint);
+  border-radius: 12px;
+  padding: 18px;
+}
+.profile-heading div {
+  flex: 1;
+}
+.profile-heading span {
+  color: white;
+  background: #195edb;
+  border-radius: 50%;
+  padding: 13px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.profile-heading p {
+  margin: 0;
+  font-size: 13px;
+}
+.social-links a {
+  border: 1px solid var(--line);
+  color: var(--blue);
+}
+@media (max-width: 970px) {
+  .app[data-tour]:not([data-tour='traffic']) .leftpanel,
+  .app[data-tour]:not([data-tour='policy']) .rightpanel {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .resource-page main {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 12px auto;
+  }
+  .resource-page nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .resource-page nav a {
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .transport {
+    gap: 2px;
+  }
+  .transport .primary {
+    padding: 9px;
+  }
+  .transport select {
+    width: 77px;
+  }
+  .transport time {
+    font-size: 11px;
+    min-width: 0;
+    margin-left: 0;
+  }
+}
+@media (max-height: 600px) {
+  .tour-card {
+    padding: 10px 14px;
+  }
+  .tour-card .track {
+    margin: 7px 0;
+  }
+  .tour-card p {
+    font-size: 12px;
+  }
+  .tour-card h2 {
+    font-size: 15px;
+  }
+  .tour-card .primary,
+  .tour-card strong {
+    margin-top: 8px;
+    padding: 7px;
+  }
+  .app[data-tour] :is(.network, .summary, .drawerbar, .pipeline, .topbar, .scrub) {
+    scroll-margin: 10px;
+  }
+}
