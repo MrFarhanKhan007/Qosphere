@@ -73,6 +73,22 @@ export class Trace {
   get complete() {
     return this.done && this.cursor === this.events.length
   }
+  nextGuided(id: number) {
+    const last = this.journey(id).at(-1)
+    const finished = this.done || this.limited
+    if (last && last.stage !== 'Receive' && last.stage !== 'Drop') {
+      const next = this.paths[id].indices.find((i) => i >= this.cursor)
+      // A packet's next decision may be in a later worker batch.
+      if (next !== undefined || !finished) return next
+    }
+    // Start a fresh journey without rewinding packets that moved concurrently.
+    const start = this.paths[this.state.total.sent + 1]?.indices[0]
+    if (start !== undefined || !finished) return start
+    // Once generation stops, follow remaining packets through the drain.
+    let i = this.cursor
+    while (i < this.events.length && !this.events[i].id) i++
+    return Math.min(i, this.events.length - 1)
+  }
   position(t: number) {
     let lo = 0,
       hi = this.events.length

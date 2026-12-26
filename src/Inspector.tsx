@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   ChevronsRight,
@@ -78,6 +78,7 @@ function Pipeline({ s, pb, id, details }: { s: Scenario; pb: Playback; id: numbe
     journey = t?.journey(id) ?? [],
     last = journey.at(-1)
   const [focus, setFocus] = useState<number | null>(null)
+  const pipelineRef = useRef<HTMLDivElement>(null)
   const dropped = last?.stage === 'Drop'
   const active = dropped
     ? last.q !== undefined
@@ -86,6 +87,16 @@ function Pipeline({ s, pb, id, details }: { s: Scenario; pb: Playback; id: numbe
         ? 2
         : 4
     : pipeline.findIndex((x) => last && x.stages.includes(last.stage))
+  useEffect(() => {
+    if (pb.playing) setFocus(null)
+    if (pb.speed !== 'guided' || active < 0) return
+    const row = pipelineRef.current
+    const panel = row?.parentElement
+    if (!row || !panel || panel.scrollWidth <= panel.clientWidth) return
+    const card = row.children[active].getBoundingClientRect()
+    panel.scrollLeft +=
+      card.left + card.width / 2 - panel.getBoundingClientRect().left - panel.clientWidth / 2
+  }, [active, pb.speed, pb.playing])
   const idle = [
     'in0',
     s.qos ? `${s.classes.length} classes` : 'Bypass',
@@ -103,7 +114,7 @@ function Pipeline({ s, pb, id, details }: { s: Scenario; pb: Playback; id: numbe
   const detail = focus === null ? last : decisions[focus]
   return (
     <>
-      <div className="pipeline">
+      <div className="pipeline" ref={pipelineRef}>
         {pipeline.map(({ icon: Icon, label }, i) => {
           const e = decisions[i]
           return (
@@ -124,7 +135,7 @@ function Pipeline({ s, pb, id, details }: { s: Scenario; pb: Playback; id: numbe
           )
         })}
       </div>
-      <div className="row explanation">
+      <div className={`row explanation ${pb.speed === 'guided' ? 'guided' : ''}`}>
         {last ? (
           <>
             <button className="link" onClick={details}>
@@ -137,7 +148,9 @@ function Pipeline({ s, pb, id, details }: { s: Scenario; pb: Playback; id: numbe
         ) : (
           <span>
             {focus === null
-              ? 'Run the lab or use Step to pin packet #1. Choose Next for #1 to follow its decisions.'
+              ? pb.speed === 'guided'
+                ? 'Run follows one packet at a time. Switch to 1× or faster to finish the full experiment.'
+                : 'Run the lab or use Step to pin packet #1. Choose Next for #1 to follow its decisions.'
               : `${pipeline[focus].label} · ${idle[focus]}`}
           </span>
         )}
@@ -442,7 +455,7 @@ export function Inspector({ draft, pb, tab }: { draft: Scenario; pb: Playback; t
         >
           Next for #{id || '—'}
         </button>
-        {!!pb.selected && (
+        {!!pb.selected && !(pb.speed === 'guided' && pb.playing) && (
           <button className="link" onClick={() => pb.select(0)}>
             Unpin
           </button>

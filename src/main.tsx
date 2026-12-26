@@ -150,7 +150,10 @@ function App() {
           <button
             className="primary"
             disabled={t?.limited && t.cursor === t.events.length}
-            onClick={() => pb.toggle(s)}
+            onClick={() => {
+              if (!pb.playing && pb.speed === 'guided') inspect('Pipeline')
+              pb.toggle(s)
+            }}
           >
             {pb.playing ? <Pause /> : <Play />}
             {pb.playing ? 'Pause' : t?.complete ? 'Replay' : t ? 'Resume' : 'Run'}
@@ -177,14 +180,29 @@ function App() {
               <Square />
             </button>
           )}
-          <select aria-label="Playback speed" value={pb.speed} onChange={(e) => pb.setSpeed(+e.target.value)}>
+          <select
+            aria-label="Playback speed"
+            title="Guided follows one packet, holding each decision for two seconds. Choose a multiplier for continuous playback."
+            value={pb.speed}
+            onChange={(e) => {
+              const value = e.target.value
+              if (value === 'guided') inspect('Pipeline')
+              else if (pb.speed === 'guided') pb.select(0)
+              pb.setSpeed(value === 'guided' ? 'guided' : Number(value))
+            }}
+          >
+            <option value="guided">Guided</option>
             {[0.001, 0.01, 0.1, 0.25, 0.5, 1, 2, 5, 10, 50].map((v) => (
               <option key={v} value={v}>
                 {v}×
               </option>
             ))}
           </select>
-          <time>{(t?.seconds ?? 0).toFixed(3)} s</time>
+          <time>
+            {pb.speed === 'guided'
+              ? `${((t?.now ?? 0) / 1e6).toFixed(3)} ms`
+              : `${(t?.seconds ?? 0).toFixed(3)} s`}
+          </time>
         </div>
         <div className="actions">
           <button

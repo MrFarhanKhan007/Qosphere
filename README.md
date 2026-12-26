@@ -28,7 +28,7 @@ Do not double-click `index.html`: the app needs a web server to load its simulat
 Start with the unedited opening screen. **Before pressing Run**, predict whether every voice packet will make it through.
 
 1. The left panel shows two **Simultaneous** flows. Voice sends 50 packets/s of 200 bytes. Bulk TCP sends 1,000 packets/s of 1,500 bytes. Together they offer **12.08 Mbps** of IP traffic to a **10 Mbps** output. The input is fast enough; the output is the bottleneck.
-2. Leave **Enable QoS** off. Press **Run**. Open **Queues** below the topology. A single first-in, first-out (FIFO) queue can hold 64 waiting packets. Once full, it drops new arrivals regardless of importance. This is **tail drop**.
+2. Leave **Enable QoS** off. Press **Run**. The default **Guided** mode follows one packet, showing each decision for about two seconds. After its first journey, change **Guided** to **1×** to finish at normal speed. Open **Queues** below the topology. A single first-in, first-out (FIFO) queue can hold 64 waiting packets. Once full, it drops new arrivals regardless of importance. This is **tail drop**.
 3. Wait for **Complete**. Open **Statistics**. Find **Flow 1**, not just Total. Then click **Compare in the top toolbar**. This runs the prepared alternative on the same traffic. The lower **Compare** tab displays both sets of results; it does not start a run.
 4. In the alternative, DUT2 matches voice by its IP label, **DSCP 46**, also called **EF**. Voice enters Q0, everything else Q1. Strict priority serves Q0 first when both queues can transmit. Neither policing nor shaping is needed here.
 
@@ -46,6 +46,8 @@ Reference results for the unchanged built-in example, including the final drain:
 
 ## Follow one packet
 
+**Guided** opens the pipeline and highlights the packet being explained. Even decisions with the same simulated timestamp appear separately. The clock shows simulated milliseconds, not real waiting time. Other packets still compete for service and appear in Events. After delivery or a drop, Guided follows the next newly generated packet, or remaining traffic if generation has ended. Packet numbers can therefore jump. Switch to a numeric speed at any point to finish a long run without resetting it.
+
 For a fresh copy of an experiment, pick another experiment from the top menu and switch back. **Reset playback** alone keeps your current configuration, including the alternative policy if you just compared it.
 
 1. On a fresh **Voice vs Bulk TCP** screen, select **Voice** in the right panel's **Classification** section. Set **Ingress DSCP** to `34` and click **Done**. Editing a policy enables QoS in the draft.
@@ -55,7 +57,7 @@ For a fresh copy of an experiment, pick another experiment from the top menu and
 
 | Control | What it does |
 |---|---|
-| Run, Pause, Resume, speed | Moves the virtual clock. Try `0.001×` for a short link transmission or `10×` for a whole run. Speed does **not** change packet rates or results. |
+| Run, Pause, Resume, speed | Use Guided for individual decisions, `0.001×` for continuous slow motion or `10×` for a whole run. Speed does **not** change packet rates or results. |
 | Step during playback / Prev | Advance or reverse one global event. Several decisions can share a timestamp. |
 | Next for #… / Unpin | Follow one packet or return to the latest event. A dropped packet ends at the drop point. |
 | Timeline / Replay | Scrub recorded decisions or replay a finished run. Replay is not a new experiment. |

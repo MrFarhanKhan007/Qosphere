@@ -185,6 +185,32 @@ test('WRED uses marked profiles, distinguishes CE and tail loss and decays while
   assert.equal(a.admit(second, 0, p, 0, () => 0.1).avg, 0)
 })
 
+test('guided playback waits for missing batches, moves past drops and finishes the drain', () => {
+  const s = blank()
+  s.custom = [{ ...template('UDP'), ttl: 1 }]
+  s.flows = [{ ...newFlow(0, [5, 0]), duration: 0.011 }]
+  const trace = new Trace(s)
+  const events = [...simulate(s)]
+  const split = events.findIndex((e) => e.stage === 'Drop')
+  trace.append(events.slice(0, split))
+  trace.seek(split)
+  assert.equal(trace.nextGuided(1), undefined)
+  trace.append(events.slice(split))
+  trace.done = true
+  assert.equal(trace.nextGuided(1), split)
+  trace.seek(split + 1)
+  const next = trace.nextGuided(1)!
+  assert.equal(events[next].stage, 'Generate')
+  assert.equal(events[next].id, 3)
+  while (!trace.complete) {
+    const target = trace.nextGuided(trace.state.lastId)!
+    assert.ok(target >= trace.cursor)
+    trace.seek(target + 1)
+  }
+  assert.equal(trace.state.total.rx, 1)
+  assert.equal(trace.state.total.drops, 2)
+})
+
 test('checkpoint replay restores queue state, terminal accounting and determinism', () => {
   const s = experiment(5, true),
     t = new Trace(s)

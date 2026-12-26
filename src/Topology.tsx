@@ -95,7 +95,11 @@ function Link({ i, s, pb, settings }: { i: number; s: Scenario; pb: Playback; se
   const { trace: t } = pb
   const active = [...(t?.state.active.values() ?? [])]
     .map((j) => t!.events[j])
-    .filter((e) => e.stage === (i ? 'Transmit' : 'Ingress'))
+    .filter(
+      (e) =>
+        e.stage === (i ? 'Transmit' : 'Ingress') &&
+        (pb.speed !== 'guided' || e.id === (pb.selected || t?.state.lastId)),
+    )
   const groups =
     active.length > 8
       ? [
@@ -129,7 +133,7 @@ function Link({ i, s, pb, settings }: { i: number; s: Scenario; pb: Playback; se
             }}
             title={group.map((g) => `#${g.id}`).join(', ')}
           >
-            {group.length > 1 ? group.length : ''}
+            {pb.speed === 'guided' ? `#${e.id}` : group.length > 1 ? group.length : ''}
           </button>
         )
       })}
@@ -172,7 +176,9 @@ export function Topology({
             <i />
             {pb.playing ? 'Running' : t?.complete ? 'Complete' : t ? 'Paused' : 'Ready'}
           </span>
-          <span className="profile">Routed lab</span>
+          <span className="profile">
+            {pb.speed === 'guided' ? 'Guided · 2 s per decision' : 'Routed lab'}
+          </span>
         </div>
         <button className="icon" aria-label="Link settings" onClick={settings}>
           <Settings2 />

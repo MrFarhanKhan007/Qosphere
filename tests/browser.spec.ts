@@ -17,6 +17,49 @@ test.afterEach(async ({ page }) => {
   expect((await page.pageErrors()).map((error) => error.message)).toEqual([])
 })
 
+test('Guided holds co-timed decisions, follows the packet to delivery and switches to continuous playback', async ({
+  page,
+}) => {
+  const speed = page.getByLabel('Playback speed')
+  await expect(speed).toHaveValue('guided')
+  await page.clock.install()
+  await page.clock.pauseAt(new Date(Date.now() + 2000))
+  await button(page, 'Run').click()
+  await expect
+    .poll(async () => Number(await page.getByLabel('Timeline').getAttribute('max')))
+    .toBeGreaterThan(1)
+  const detail = page.locator('.explanation')
+  await page.clock.runFor(100)
+  await expect(detail).toContainText('#1 · RTP Voice')
+  await expect(detail).toContainText('Generate:')
+  await page.clock.runFor(1750)
+  await expect(detail).toContainText('Generate:')
+  await page.clock.runFor(350)
+  await expect(detail).toContainText('Ingress:')
+  await page.clock.runFor(900)
+  await expect(page.locator('.flying.pinned')).toHaveText('#1')
+  await button(page, 'Pause').click()
+  const paused = await page.locator('time').innerText()
+  await page.clock.runFor(3000)
+  await expect(page.locator('time')).toHaveText(paused)
+  await button(page, 'Resume').click()
+  await page.clock.runFor(1100)
+  await expect(detail).toContainText('Classify:')
+  for (const stage of ['Route', 'Queue', 'Schedule', 'Transmit', 'Receive']) {
+    await page.clock.runFor(2050)
+    await expect(detail).toContainText('#1 · RTP Voice')
+    await expect(detail).toContainText(`${stage}:`)
+  }
+  await page.clock.runFor(2050)
+  await expect(detail).not.toContainText('#1 · RTP Voice')
+  await expect(detail).toContainText('Generate:')
+  await speed.selectOption('50')
+  await page.clock.runFor(250)
+  await expect(button(page, 'Replay')).toBeVisible()
+  await expect(page.locator('.summary')).toContainText('4,313')
+  await expect(page.locator('.summary')).toContainText('937')
+})
+
 test('default comparison: worker, counters, playback and per-flow statistics agree', async ({ page }) => {
   await run(page)
   await expect(page.locator('.summary')).toContainText('4,313')
@@ -147,13 +190,11 @@ test('custom cap, local save, export, invalid import and restored settings', asy
   await button(page, 'New playlist').click()
   await expect(toggle(page, 'Egress shaper')).not.toBeChecked()
   await button(page, 'Scenario files').click()
-  await page
-    .getByLabel('Import JSON')
-    .setInputFiles({
-      name: 'invalid.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from('{"version":99}'),
-    })
+  await page.getByLabel('Import JSON').setInputFiles({
+    name: 'invalid.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"version":99}'),
+  })
   await expect(page.getByRole('status')).toContainText('version')
   await page.getByLabel('Import JSON').setInputFiles(await file.path())
   await expect(toggle(page, 'Egress shaper')).toBeChecked()
@@ -166,6 +207,7 @@ test('custom cap, local save, export, invalid import and restored settings', asy
 
 test('pause, change speed and stop a looping run without discarding in-flight traffic', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Playback', exact: true }).selectOption('Loop')
+  await page.getByLabel('Playback speed').selectOption('1')
   await button(page, 'Run').click()
   await expect
     .poll(async () => Number.parseFloat(await page.locator('time').innerText()))

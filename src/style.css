@@ -296,7 +296,7 @@ em,
   gap: 8px;
 }
 .transport select {
-  width: 76px;
+  width: 87px;
   background: var(--bg);
   font-weight: 600;
 }
@@ -968,6 +968,18 @@ i,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.explanation.guided {
+  position: sticky;
+  left: 0;
+  min-width: 0;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.explanation.guided > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .scrub {
   display: flex;
