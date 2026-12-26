@@ -1,0 +1,418 @@
+import { useState, type CSSProperties, type PointerEvent } from 'react'
+import { createRoot } from 'react-dom/client'
+import { get, set } from 'idb-keyval'
+import {
+  Activity,
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronUp,
+  FolderOpen,
+  Moon,
+  PanelLeft,
+  PanelRight,
+  Pause,
+  Play,
+  RotateCcw,
+  Settings2,
+  StepForward,
+  Sun,
+  X,
+  Square,
+} from 'lucide-react'
+import { blank, validate, type Scenario } from './model'
+import { labs, experiment } from './labs'
+import { Modal, Num, Segments, type Editor } from './controls'
+import { Traffic } from './Traffic'
+import { Policy } from './Policy'
+import { Topology } from './Topology'
+import { Inspector, tabs, type Tab } from './Inspector'
+import { usePlayback } from './usePlayback'
+import '@fontsource-variable/inter'
+import './style.css'
+
+function App() {
+  const [s, update] = useState(() => experiment(0))
+  const [lab, choose] = useState(0)
+  const [dark, theme] = useState(() =>
+    localStorage.getItem('theme')
+      ? localStorage.getItem('theme') === 'dark'
+      : matchMedia('(prefers-color-scheme: dark)').matches,
+  )
+  const [left, L] = useState(innerWidth > 970),
+    [right, R] = useState(innerWidth > 970),
+    [bottom, B] = useState(innerHeight >= 595)
+  const [tab, setTab] = useState<Tab>('Pipeline')
+  const [modal, open] = useState('')
+  const [message, notify] = useState('')
+  const [sizes, resize] = useState<Record<string, string>>({})
+  const pb = usePlayback(),
+    t = pb.trace
+  const dirty = !!t && JSON.stringify(t.s) !== JSON.stringify(s)
+  const prepared = lab >= 0 && JSON.stringify(s) === JSON.stringify(experiment(lab))
+  const editor: Editor = {
+    s,
+    edit: (fn) => {
+      const next = structuredClone(s)
+      fn(next)
+      update(next)
+      pb.setError('')
+    },
+  }
+  const inspect = (v: Tab) => {
+    setTab(v)
+    B(true)
+  }
+  function load(config: Scenario, i = -1) {
+    update(config)
+    choose(i)
+    pb.reset()
+    setTab('Pipeline')
+    open('')
+    notify('')
+  }
+  function report(e: unknown) {
+    notify(e instanceof Error ? e.message : String(e))
+  }
+  function panel(side: string) {
+    const mobile = innerWidth <= 970
+    if (side === 'left') {
+      L(!left)
+      if (mobile) R(false)
+    } else {
+      R(!right)
+      if (mobile) L(false)
+    }
+  }
+  function drag(e: PointerEvent, side: string) {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+    const width = side === 'left' ? e.clientX : innerWidth - e.clientX
+    const px =
+      side === 'bottom'
+        ? Math.min(innerHeight * 0.65, Math.max(180, innerHeight - e.clientY))
+        : Math.min(innerWidth * 0.34, Math.max(255, width))
+    resize({ ...sizes, [`--${side}`]: `${px}px` })
+  }
+  const grip = (side: string) => (
+    <div
+      className={`grip ${side}`}
+      onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+      onPointerMove={(e) => drag(e, side)}
+    />
+  )
+  function compare() {
+    const next = dirty || lab < 0 ? s : experiment(lab, true)
+    update(next)
+    pb.run(next, true)
+    inspect('Compare')
+  }
+  return (
+    <div className={`app ${dark ? 'dark' : ''}`} style={sizes as CSSProperties}>
+      <header className="topbar">
+        <div className="brand">
+          <svg width="33" height="33" viewBox="0 0 36 36" aria-hidden>
+            <rect width="36" height="36" rx="10" fill="#2465f5" />
+            <path
+              d="M8 12l10-5 10 5-10 5zM8 18l10 5 10-5M8 24l10 5 10-5"
+              fill="none"
+              stroke="white"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          </svg>
+          Qo<span>sphere</span>
+        </div>
+        <select
+          className="labs"
+          aria-label="Experiment"
+          value={lab}
+          onChange={(e) => {
+            const i = +e.target.value
+            load(i < 0 ? blank() : experiment(i), i)
+          }}
+        >
+          {labs.map((name, i) => (
+            <option key={name} value={i}>
+              {name}
+            </option>
+          ))}
+          <option value={-1}>New playlist</option>
+        </select>
+        <div className="transport">
+          <button
+            className="icon"
+            onClick={() => pb.reset()}
+            title="Reset playback"
+            aria-label="Reset playback"
+          >
+            <RotateCcw />
+          </button>
+          <button
+            className="primary"
+            disabled={t?.limited && t.cursor === t.events.length}
+            onClick={() => pb.toggle(s)}
+          >
+            {pb.playing ? <Pause /> : <Play />}
+            {pb.playing ? 'Pause' : t?.complete ? 'Replay' : t ? 'Resume' : 'Run'}
+          </button>
+          <button
+            className="icon"
+            title="Step one decision"
+            aria-label="Step"
+            disabled={t?.complete}
+            onClick={() => {
+              if (t) {
+                pb.select(0)
+                pb.seek(t.cursor + 1)
+              } else {
+                pb.run(s, false, undefined, true)
+                inspect('Pipeline')
+              }
+            }}
+          >
+            <StepForward />
+          </button>
+          {t && !t.complete && (
+            <button className="icon" title="Stop generation and drain" aria-label="Stop" onClick={pb.stop}>
+              <Square />
+            </button>
+          )}
+          <select aria-label="Playback speed" value={pb.speed} onChange={(e) => pb.setSpeed(+e.target.value)}>
+            {[0.001, 0.01, 0.1, 0.25, 0.5, 1, 2, 5, 10, 50].map((v) => (
+              <option key={v} value={v}>
+                {v}×
+              </option>
+            ))}
+          </select>
+          <time>{(t?.seconds ?? 0).toFixed(3)} s</time>
+        </div>
+        <div className="actions">
+          <button
+            className="compare"
+            disabled={!t?.complete || (!dirty && !prepared)}
+            onClick={compare}
+            title={dirty ? 'Compare draft' : 'Run prepared comparison'}
+          >
+            <ArrowLeftRight />
+            <span>Compare</span>
+          </button>
+          <button
+            className="icon"
+            title="Scenario files"
+            aria-label="Scenario files"
+            onClick={() => {
+              notify('')
+              open('Scenario files')
+            }}
+          >
+            <FolderOpen />
+          </button>
+          <button
+            className="icon"
+            aria-label="Toggle theme"
+            onClick={() => {
+              theme(!dark)
+              localStorage.setItem('theme', dark ? 'light' : 'dark')
+            }}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </button>
+        </div>
+      </header>
+      {(pb.error || dirty || (t?.limited && t.cursor === t.events.length)) && (
+        <div className={`banner ${pb.error ? 'error' : ''}`}>
+          {pb.error ||
+            (t?.limited && t.cursor === t.events.length
+              ? 'Loop trace limit reached (20,000 packets). Stop to drain or reset.'
+              : 'Draft changed. Playback uses the original settings.')}
+          {pb.error ? (
+            <button className="icon" aria-label="Dismiss" onClick={() => pb.setError('')}>
+              <X />
+            </button>
+          ) : (
+            dirty && <button onClick={() => pb.run(s)}>Restart with draft</button>
+          )}
+        </div>
+      )}
+      <div className="workspace">
+        {left ? (
+          <aside className="leftpanel">
+            <div className="paneltitle">
+              <Activity />
+              <h2>Traffic generator</h2>
+              <button className="icon" aria-label="Collapse traffic" onClick={() => L(false)}>
+                <PanelLeft />
+              </button>
+            </div>
+            <section className="scroll">
+              <Traffic {...editor} trace={dirty ? null : t} />
+            </section>
+            {grip('left')}
+          </aside>
+        ) : (
+          <button className="rail" aria-label="Open traffic" onClick={() => panel('left')}>
+            <PanelLeft />
+            <span>Traffic</span>
+          </button>
+        )}
+        <Topology draft={s} pb={pb} settings={() => open('Link settings')} inspect={inspect} />
+        {right ? (
+          <aside className="rightpanel">
+            <div className="paneltitle">
+              <Settings2 />
+              <h2>QoS policy</h2>
+              <em>DUT2</em>
+              <button className="icon" aria-label="Collapse policy" onClick={() => R(false)}>
+                <PanelRight />
+              </button>
+            </div>
+            <section className="scroll">
+              <Policy {...editor} />
+            </section>
+            {grip('right')}
+          </aside>
+        ) : (
+          <button className="rail" aria-label="Open policy" onClick={() => panel('right')}>
+            <PanelRight />
+            <span>Policy</span>
+          </button>
+        )}
+      </div>
+      <div className={`drawer ${bottom ? 'expanded' : ''}`}>
+        {bottom && grip('bottom')}
+        <div className="drawerbar">
+          <button className="plain" onClick={() => B(!bottom)}>
+            <span className="glow" />
+            <h2>Inside DUT2</h2>
+          </button>
+          <Segments options={tabs} value={tab} set={inspect} />
+          <button className="icon" aria-label="Toggle inspector" onClick={() => B(!bottom)}>
+            {bottom ? <ChevronDown /> : <ChevronUp />}
+          </button>
+        </div>
+        {bottom && <Inspector draft={s} pb={pb} tab={tab} />}
+      </div>
+      {modal && (
+        <Modal title={modal} close={() => open('')}>
+          {modal === 'Link settings' ? (
+            <>
+              <div className="form">
+                <Num
+                  label="Ingress Mbps"
+                  value={s.input}
+                  set={(v) =>
+                    editor.edit((d) => {
+                      d.input = v
+                    })
+                  }
+                />
+                <Num
+                  label="Egress Mbps"
+                  value={s.output}
+                  set={(v) =>
+                    editor.edit((d) => {
+                      d.output = v
+                    })
+                  }
+                />
+                <Num
+                  label="Propagation per link (ms)"
+                  value={s.delay}
+                  set={(v) =>
+                    editor.edit((d) => {
+                      d.delay = v
+                    })
+                  }
+                />
+                <Num
+                  label="AQM random seed"
+                  value={s.seed}
+                  set={(v) =>
+                    editor.edit((d) => {
+                      d.seed = v
+                    })
+                  }
+                />
+              </div>
+              <p>
+                Store-and-forward Ethernet · 1,500 B IP MTU · static unicast default route. The wire rate
+                includes padding, FCS, preamble and gap.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                Scenarios stay in this browser. Export JSON for a portable copy. Loading a scenario replaces
+                the draft and clears playback.
+              </p>
+              <div className="actions">
+                <button
+                  onClick={async () => {
+                    try {
+                      await set('qosphere-v1', validate(s))
+                      notify('Saved locally.')
+                    } catch (e) {
+                      report(e)
+                    }
+                  }}
+                >
+                  Save locally
+                </button>
+                <button
+                  onClick={async () => {
+                    try {
+                      const data = (await get('qosphere-v1')) ?? (await get('packetflow-v1'))
+                      if (!data) throw Error('No saved scenario.')
+                      load(validate(data))
+                    } catch (e) {
+                      report(e)
+                    }
+                  }}
+                >
+                  Load saved
+                </button>
+                <button
+                  onClick={() => {
+                    try {
+                      const link = document.createElement('a')
+                      link.href = URL.createObjectURL(
+                        new Blob([JSON.stringify(validate(s), null, 2)], { type: 'application/json' }),
+                      )
+                      link.download = 'Qosphere.json'
+                      link.click()
+                      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+                    } catch (e) {
+                      report(e)
+                    }
+                  }}
+                >
+                  Export JSON
+                </button>
+                <button onClick={() => load(blank())}>New playlist</button>
+              </div>
+              <label>
+                Import JSON
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0]
+                    if (!file) return
+                    try {
+                      if (file.size > 500000) throw Error('Scenario exceeds 500 KB.')
+                      load(validate(JSON.parse(await file.text())))
+                    } catch (err) {
+                      report(err)
+                    }
+                  }}
+                />
+              </label>
+              <p role="status">{message}</p>
+            </>
+          )}
+        </Modal>
+      )}
+    </div>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)
