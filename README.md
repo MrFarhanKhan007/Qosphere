@@ -291,8 +291,10 @@ Alternatively, in a fresh terminal **without** that environment variable, run `n
 
 With standalone Tcl installed, `tclsh tests\validation.tcl` runs the same validation without Python. If `python` is not on PATH, activate your Python environment first. A missing `tkinter` means that Python distribution lacks Tcl/Tk; install its Tcl/Tk component or use standalone Tcl. To rerun one browser test after a build, use `npx playwright test -g "playlist"`.
 
-## Deployment and browser performance
+## Deployment and monitoring
 
 Run `npm run build`, then `npm run preview` to check the site locally. The [hosted lab](https://qosphere.vercel.app/) uses Vercel’s Vite preset, build command `npm run build` and output directory `dist`. No backend, credentials or manual environment variables are needed.
 
-Production HTTPS builds use [Vercel Speed Insights](https://vercel.com/docs/speed-insights/privacy-policy) to report browser performance. Qosphere removes query strings and fragments from reported page URLs and does not pass packet data, policies or scenario files to the SDK. Development and local HTTP previews skip collection. Open **Speed Insights** in the Vercel project dashboard to review website performance; the lab’s **Statistics** tab measures simulated traffic instead.
+Production HTTPS builds use [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) for visitors and page views and [Speed Insights](https://vercel.com/docs/speed-insights/privacy-policy) for browser performance. Qosphere removes query strings and fragments from reported page URLs and does not pass packet data, policies or scenario files to either SDK. Development and local HTTP previews skip collection.
+
+Enable **Analytics** in the Vercel project before deploying. The lab is reported as `/` and the five learning pages as `/theory`, `/experiments`, `/glossary`, `/help` and `/author`. Running packets, changing policies and replaying the tutorial are not additional page views. Check **Speed Insights** for site performance and the lab’s **Statistics** tab for simulated traffic.

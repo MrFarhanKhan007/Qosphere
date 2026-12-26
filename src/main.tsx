@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import {
   exportScenario,
@@ -41,25 +42,42 @@ import '@fontsource-variable/inter'
 import './style.css'
 import './learning.css'
 
+function stripUrlExtras<T extends { url: string }>(event: T) {
+  return { ...event, url: event.url.split(/[?#]/, 1)[0] }
+}
+
 function App() {
   const [practice, setPractice] = useState(false)
+  const page = useResourcePage()
+  // Hash navigation doesn't change the pathname. Report only recognized learning pages.
+  const path = page ? `/${page.hash.slice(1)}` : '/'
   return (
     <>
       <div hidden={practice}>
-        <Lab practice={false} switchLab={setPractice} />
+        <Lab practice={false} switchLab={setPractice} page={page} />
       </div>
       {practice && <Lab practice switchLab={setPractice} />}
       {import.meta.env.PROD && location.protocol === 'https:' && (
-        <SpeedInsights beforeSend={(event) => ({ ...event, url: event.url.split(/[?#]/, 1)[0] })} />
+        <>
+          <Analytics route={path} path={path} beforeSend={stripUrlExtras} />
+          <SpeedInsights beforeSend={stripUrlExtras} />
+        </>
       )}
     </>
   )
 }
 
-function Lab({ practice, switchLab }: { practice: boolean; switchLab: (practice: boolean) => void }) {
+function Lab({
+  practice,
+  switchLab,
+  page,
+}: {
+  practice: boolean
+  switchLab: (practice: boolean) => void
+  page?: ReturnType<typeof useResourcePage>
+}) {
   const pb = usePlayback()
   const tour = useTour(practice, pb.canStepPacket)
-  const page = useResourcePage()
   const [s, update] = useState(() => experiment(0))
   const [lab, choose] = useState(0)
   const [dark, theme] = useState(initialTheme)

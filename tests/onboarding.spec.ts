@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import type {} from '@vercel/analytics/react'
 import type {} from '@vercel/speed-insights/react'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -10,16 +11,20 @@ test.afterEach(async ({ page }) => {
   expect((await page.pageErrors()).map((e) => e.message)).toEqual([])
 })
 
-test('Speed Insights loads once on HTTPS and strips query and fragment data', async ({ page }) => {
+test('Vercel metrics load once on HTTPS and count only actual page transitions', async ({ page }) => {
   const sdk = page.locator('script[data-sdkn="@vercel/speed-insights/react"]')
+  const analytics = page.locator('script[data-sdkn="@vercel/analytics/react"]')
+  const views = () =>
+    page.evaluate(() => window.vaq?.filter(([key]) => key === 'pageview').map(([, data]) => data))
   await page.goto('/')
   await expect(welcome(page)).toBeVisible()
   await expect(sdk).toHaveCount(0)
+  await expect(analytics).toHaveCount(0)
 
   // Serve the production bundle under an HTTPS origin without sending real metrics.
   await page.route('https://lab.example/**', async (route) => {
     const { pathname } = new URL(route.request().url())
-    if (pathname === '/_vercel/speed-insights/script.js') {
+    if (pathname === '/_vercel/speed-insights/script.js' || pathname === '/_vercel/insights/script.js') {
       await route.fulfill({ contentType: 'application/javascript', body: '' })
     } else {
       await route.fulfill({ response: await page.request.get(pathname) })
@@ -27,6 +32,15 @@ test('Speed Insights loads once on HTTPS and strips query and fragment data', as
   })
   await page.goto('https://lab.example/?private=123#lab')
   await expect(sdk).toHaveCount(1)
+  await expect(analytics).toHaveAttribute('data-disable-auto-track', '1')
+  const lab = { path: '/', route: '/' }
+  expect(await views()).toEqual([lab])
+  const view = await page.evaluate(() => {
+    const hook = window.vaq?.find(([key]) => key === 'beforeSend')?.[1]
+    if (typeof hook !== 'function') throw new Error('Missing Analytics URL filter')
+    return hook({ type: 'pageview', url: location.href })
+  })
+  expect(view).toEqual({ type: 'pageview', url: 'https://lab.example/' })
   const event = await page.evaluate(() => {
     const hook = window.siq?.find(([key]) => key === 'beforeSend')?.[1]
     return hook?.({ type: 'vital', url: location.href })
@@ -37,6 +51,12 @@ test('Speed Insights loads once on HTTPS and strips query and fragment data', as
   await button(page, 'Yes, start tutorial').click()
   await expect(welcome(page)).toBeVisible()
   await expect(sdk).toHaveCount(1)
+  await expect(analytics).toHaveCount(1)
+  await button(page, 'Skip tutorial').click()
+  await button(page, 'Menu').click()
+  await page.getByRole('link', { name: 'QoS Theory' }).click()
+  await page.getByRole('link', { name: 'Back to lab' }).click()
+  await expect.poll(views).toEqual([lab, { path: '/theory', route: '/theory' }, lab])
 })
 
 async function checkSpotlight(page: Page) {
